@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>AI Governance &amp; Scaling Team Velocity | Alexander
+            Rayev</title>
+        <link rel="stylesheet" href="../assets/style.css" />
+        <style>
+    .case-study-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      line-height: 1.65;
+    }
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      background: rgba(128, 128, 128, 0.05);
+      margin: 1.5rem 0 2rem;
+    }
+    .meta-item span {
+      display: block;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.75;
+      font-weight: 700;
+    }
+    .meta-item strong {
+      font-size: 0.98rem;
+    }
+    .diagram-card {
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      border-radius: 10px;
+      padding: 1.25rem;
+      background: rgba(15, 23, 42, 0.03);
+      margin: 1.5rem 0;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 0.82rem;
+      opacity: 0.75;
+      margin-top: 0.6rem;
+    }
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.1rem;
+      margin: 1.5rem 0;
+    }
+    .strategy-box {
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      background: rgba(128, 128, 128, 0.04);
+    }
+    .strategy-box h3 {
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      font-size: 1.05rem;
+    }
+    .kak-table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      margin: 1.5rem 0;
+    }
+    .kak-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    .kak-table th, .kak-table td {
+      padding: 0.8rem 0.95rem;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+      text-align: left;
+      vertical-align: top;
+    }
+    .kak-table th {
+      background: rgba(15, 23, 42, 0.06);
+      font-weight: 700;
+    }
+    .exec-callout {
+      border-left: 4px solid #0d9488;
+      background: rgba(13, 148, 136, 0.07);
+      padding: 1.1rem 1.3rem;
+      border-radius: 0 8px 8px 0;
+      margin: 2rem 0;
+    }
+    .tech-pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 2rem;
+    }
+    .tech-pill-list li {
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: rgba(128, 128, 128, 0.06);
+    }
+    .diagram-card svg {
+      display: block;
+      min-width: 880px;
+    }
+    @media (max-width: 700px) {
+      .case-study-wrap {
+        padding-inline: 1rem;
+      }
+      .nav-container {
+        align-items: flex-start !important;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .nav-container > div {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem !important;
+      }
+      .nav-container > div a {
+        margin: 0;
+      }
+      .page h1,
+      .case-study-wrap h1 {
+        font-size: 1.9rem;
+      }
+    }
+  </style>
+    </head>
+    <body>
+        <header class="site-header">
+            <nav class="nav-container"
+                style="max-width: 960px; margin: 0 auto; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+                <a href="../index.html"
+                    style="font-weight: 700; text-decoration: none;">Alexander
+                    Rayev</a>
+                <div style="display: flex; gap: 1.25rem;">
+                    <a href="../index.html#projects">Projects</a>
+                    <a href="../index.html#experience">Experience</a>
+                    <a href="../index.html#patents">Patents</a>
+                    <a href="../index.html#contact">Contact</a>
+                </div>
+            </nav>
+        </header>
+
+        <main class="case-study-wrap">
+            <p><a href="../index.html#projects">&larr; Back to Selected
+                    Projects</a></p>
+
+            <h1>AI Governance &amp; Scaling Team Velocity</h1>
+            <p style="font-size: 1.12rem; opacity: 0.9;">
+                A spec-and-E2E-test-first engineering framework that pairs AI
+                coding agents (GitHub Copilot, Claude Code) with deterministic
+                CI/CD quality gates and the KAK continuous-improvement process.
+            </p>
+
+            <div class="meta-strip">
+                <div class="meta-item">
+                    <span>Role</span>
+                    <strong>Principal Engineer &amp; GitHub Copilot
+                        Ambassador</strong>
+                </div>
+                <div class="meta-item">
+                    <span>Focus</span>
+                    <strong>AI SDLC Governance, TDD/E2E &amp; Quality
+                        Metrics</strong>
+                </div>
+                <div class="meta-item">
+                    <span>Process</span>
+                    <strong>KAK (Kaizen + Agile + RUP)</strong>
+                </div>
+            </div>
+
+            <h2>The Challenge</h2>
+            <p>
+                AI coding assistants dramatically accelerate boilerplate and
+                feature scaffolding, but unconstrained AI code generation at
+                enterprise scale introduces subtle behavioral regressions,
+                security blind spots, and architectural drift. Without
+                deterministic verification contracts, teams risk trading
+                short-term coding speed for long-term technical debt.
+            </p>
+
+            <h2>Architecture: Spec- &amp; E2E-First AI Delivery Loop</h2>
+            <p>
+                Rather than treating AI as an unguarded code generator, the
+                workflow inverts the loop: human engineers and specification
+                agents establish executable End-to-End (E2E) and unit test
+                contracts from business use cases <em>before</em> implementation
+                begins. AI coding agents iterate against those tests, and every
+                pull request must pass automated KAK quality gates before merge.
+            </p>
+
+            <div class="diagram-card">
+                <svg width="880" height="230" viewBox="0 0 880 230"
+                    xmlns="http://www.w3.org/2000/svg" role="img"
+                    aria-labelledby="delivery-loop-title delivery-loop-desc">
+                    <title id="delivery-loop-title">Spec and E2E-first AI
+                        delivery loop</title>
+                    <desc id="delivery-loop-desc">Use cases lead to tests,
+                        constrained AI implementation, KAK quality gates,
+                        verified delivery, and feedback to tests after gate
+                        failures.</desc>
+                    <!-- Step 1: Use Cases -->
+                    <rect x="10" y="30" width="150" height="75" rx="8"
+                        fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+                    <text x="85" y="58" text-anchor="middle"
+                        font-family="sans-serif" font-size="12"
+                        font-weight="bold" fill="#ffffff">1. Use Cases &amp;
+                        Specs</text>
+                    <text x="85" y="76" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#cbd5e1">Acceptance Criteria</text>
+                    <text x="85" y="91" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#cbd5e1">&amp; Constraints</text>
+
+                    <line x1="160" y1="67" x2="188" y2="67" stroke="#0d9488"
+                        stroke-width="2" />
+                    <polygon points="188,67 180,62 180,72" fill="#0d9488" />
+
+                    <!-- Step 2: E2E & Unit Tests First -->
+                    <rect x="190" y="30" width="160" height="75" rx="8"
+                        fill="#0f766e" stroke="#0d9488" stroke-width="1.5" />
+                    <text x="270" y="58" text-anchor="middle"
+                        font-family="sans-serif" font-size="12"
+                        font-weight="bold" fill="#ffffff">2. E2E &amp; TDD Tests
+                        First</text>
+                    <text x="270" y="76" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#ccfbf1">Executable Contracts</text>
+                    <text x="270" y="91" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#ccfbf1">(Red &rarr; Green Baseline)</text>
+
+                    <line x1="350" y1="67" x2="378" y2="67" stroke="#0d9488"
+                        stroke-width="2" />
+                    <polygon points="378,67 370,62 370,72" fill="#0d9488" />
+
+                    <!-- Step 3: Constrained AI Generation -->
+                    <rect x="380" y="30" width="160" height="75" rx="8"
+                        fill="#1e293b" stroke="#3b82f6" stroke-width="1.5" />
+                    <text x="460" y="58" text-anchor="middle"
+                        font-family="sans-serif" font-size="12"
+                        font-weight="bold" fill="#ffffff">3. AI Code
+                        Generation</text>
+                    <text x="460" y="76" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#bfdbfe">GitHub Copilot &amp; Claude</text>
+                    <text x="460" y="91" text-anchor="middle"
+                        font-family="sans-serif" font-size="10" fill="#bfdbfe">+
+                        Repo Instructions</text>
+
+                    <line x1="540" y1="67" x2="568" y2="67" stroke="#0d9488"
+                        stroke-width="2" />
+                    <polygon points="568,67 560,62 560,72" fill="#0d9488" />
+
+                    <!-- Step 4: KAK CI Quality Gates -->
+                    <rect x="570" y="30" width="155" height="75" rx="8"
+                        fill="#0f172a" stroke="#0d9488" stroke-width="1.5" />
+                    <text x="647" y="58" text-anchor="middle"
+                        font-family="sans-serif" font-size="12"
+                        font-weight="bold" fill="#ffffff">4. KAK Quality
+                        Gates</text>
+                    <text x="647" y="76" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#cbd5e1">E2E/Unit Pass, SonarQube,</text>
+                    <text x="647" y="91" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#cbd5e1">Coverage &amp; SOLID Review</text>
+
+                    <line x1="725" y1="67" x2="753" y2="67" stroke="#0d9488"
+                        stroke-width="2" />
+                    <polygon points="753,67 745,62 745,72" fill="#0d9488" />
+
+                    <!-- Step 5: Production & Telemetry -->
+                    <rect x="755" y="30" width="115" height="75" rx="8"
+                        fill="#065f46" stroke="#10b981" stroke-width="1.5" />
+                    <text x="812" y="58" text-anchor="middle"
+                        font-family="sans-serif" font-size="12"
+                        font-weight="bold" fill="#ffffff">5. Verified
+                        Ship</text>
+                    <text x="812" y="76" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#d1fae5">Grafana &amp; Confluence</text>
+                    <text x="812" y="91" text-anchor="middle"
+                        font-family="sans-serif" font-size="10"
+                        fill="#d1fae5">Health Dashboards</text>
+
+                    <!-- Feedback Loop Arrow -->
+                    <path d="M 647 105 L 647 128 L 270 128 L 270 109"
+                        fill="none" stroke="#ef4444" stroke-width="1.8"
+                        stroke-dasharray="5,4" />
+                    <polygon points="270,107 265,115 275,115" fill="#ef4444" />
+                    <rect x="250" y="145" width="440" height="50" rx="6"
+                        fill="#fef2f2" stroke="#ef4444" stroke-width="1.2" />
+                    <text x="470" y="164" text-anchor="middle"
+                        font-family="sans-serif" font-size="10.5"
+                        font-weight="bold" fill="#991b1b">
+                        <tspan x="470" dy="0">Gate Failure: Auto-Reject</tspan>
+                        <tspan x="470" dy="16">Iterate Against Test
+                            Contract</tspan>
+                    </text>
+                </svg>
+                <p class="diagram-caption">
+                    Simplified, illustrative diagram. AI-generated changes
+                    cannot merge until E2E use-case tests, unit coverage, and
+                    static analysis pass deterministic CI gates.
+                </p>
+            </div>
+
+            <h2>Core TDD &amp; E2E Validation Strategies</h2>
+            <div class="strategy-grid">
+                <div class="strategy-box">
+                    <h3>1. Use-Case-Driven E2E Contracts First</h3>
+                    <p>
+                        Translate each acceptance criterion into a named browser
+                        or API scenario before implementation. E2E tests cover
+                        the observable journey, while TDD unit tests lock down
+                        domain rules and edge cases. This creates a clear
+                        red-to-green baseline that both engineers and AI agents
+                        can measure.
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>2. Spec-Driven AI Implementation</h3>
+                    <p>
+                        Repository instructions, architecture constraints, and
+                        executable tests define the implementation boundary. The
+                        agent proposes focused changes; the engineer reviews
+                        behavior and design before running the test suite.
+                        Prompts and generated diffs are never treated as
+                        substitutes for verification.
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>3. Shift-Left Regression Protection</h3>
+                    <p>
+                        Fast unit tests run during development, integration
+                        tests validate component contracts, and critical E2E
+                        journeys run in CI. Mutation checks and coverage trends
+                        identify tests that assert little, while SonarQube
+                        catches new complexity, duplication, and security
+                        findings.
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>4. Deterministic Merge Gates</h3>
+                    <p>
+                        Pull requests require repeatable test evidence, required
+                        CI status checks, branch protection, peer review, and
+                        dashboard-visible quality trends. A gate failure is an
+                        explicit feedback signal: repair the implementation or
+                        strengthen the specification and test contract, then
+                        rerun the same evidence.
+                    </p>
+                </div>
+            </div>
+
+            <h2>How the Existing KAK Process Fits</h2>
+            <p>
+                KAK is not an additional approval stage added after AI
+                development. It is the operating system that turns AI-assisted
+                delivery into a controlled, learning engineering loop. The
+                process combines Kaizen's continuous improvement, Agile's
+                incremental flow, and RUP's traceable lifecycle disciplines into
+                one set of engineering rhythms.
+            </p>
+
+            <div class="kak-table-wrap">
+                <table class="kak-table">
+                    <thead>
+                        <tr><th>KAK element</th><th>Role in the AI delivery
+                                loop</th><th>Resulting evidence</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Agile iterations</strong></td><td>Break
+                                work into testable increments, review generated
+                                diffs, and preserve fast feedback with small
+                                pull requests.</td><td>Scoped changes and
+                                reviewable acceptance evidence</td></tr>
+                        <tr><td><strong>RUP gates</strong></td><td>Define
+                                specifications, architecture, implementation,
+                                verification, and deployment as connected
+                                lifecycle artifacts.</td><td>Traceability from
+                                use case to test and merge decision</td></tr>
+                        <tr><td><strong>Kaizen improvement</strong></td><td>Use
+                                failures and dashboard trends to improve
+                                prompts, repository instructions, test coverage,
+                                and CI rules.</td><td>Repeatable process
+                                learning instead of isolated fixes</td></tr>
+                        <tr><td><strong>Quality
+                                    governance</strong></td><td>Apply SonarQube,
+                                coverage thresholds, unit/E2E checks, security
+                                review, and branch protections
+                                consistently.</td><td>Deterministic merge
+                                eligibility and audit trails</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Outcomes and Operating Principles</h2>
+            <ul>
+                <li>AI accelerates implementation while executable
+                    specifications remain the shared source of behavior.</li>
+                <li>Quality gates prevent a fast pull request from silently
+                    becoming slow long-term debt.</li>
+                <li>Human review keeps architectural, security, and product
+                    decisions in engineering ownership.</li>
+                <li>Defect, coverage, and delivery metrics feed Kaizen reviews,
+                    which continuously tune the process.</li>
+            </ul>
+
+            <h2>Technologies</h2>
+            <ul class="tech-pill-list">
+                <li>GitHub Copilot</li>
+                <li>Claude Code</li>
+                <li>TDD / E2E</li>
+                <li>KAK Process</li>
+                <li>SonarQube</li>
+                <li>Grafana</li>
+                <li>Confluence API</li>
+                <li>CI/CD</li>
+            </ul>
+
+            <div class="pn">
+                <a href="keisan-quality-process.html">&larr; KAK Process and
+                    Keisan Quality Metrics</a>
+                <a href="rational-ai.html">Rational AI: Agents for the Software
+                    Lifecycle &rarr;</a>
+            </div>
+        </main>
+        <footer><div class="wrap">&copy; Alexander Rayev. Project descriptions
+                are generalised and illustrative; no internal screenshots,
+                hostnames or identifiers are shown.</div></footer>
+    </body>
+</html>
