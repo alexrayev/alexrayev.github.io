@@ -1,16 +1,99 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rational AI: Agents for the Software Lifecycle | Alexander Rayev</title><meta name="description" content="A generative-AI platform that orchestrates the whole engineering lifecycle through specialised autonomous agents.">
-<link rel="stylesheet" href="../assets/style.css"></head>
-<body><header class="site"><div class="wrap"><a class="brand" href="../index.html">Alexander Rayev</a><nav aria-label="Main"><a href="../index.html#projects">Projects</a><a href="../index.html#experience">Experience</a><a href="../index.html#patents">Patents</a><a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a href="../index.html#contact">Contact</a></nav></div></header>
-<div class="wrap page"><div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="../index.html#projects">Projects</a></div>
-<h1>Rational AI: Agents for the Software Lifecycle</h1><p class="tag">A generative-AI platform that orchestrates the whole engineering lifecycle through specialised autonomous agents.</p>
-<div class="meta"><div><b>Period</b>2022 – present</div><div><b>My role</b>Architect, proof of concept</div><div><b>Employer</b>Infineon</div></div>
-<h2>The challenge</h2><p>Software lifecycle tooling is fragmented. The goal was one AI-driven project that keeps requirements, team, architecture, development, deployment and schedule connected.</p>
-<h2>What I built</h2><ul><li>Architected, designed and built the proof of concept for a generative-AI platform where specialised, autonomous agents each own a lifecycle phase.</li><li>Each agent produces structured, traceable artifacts that later phases build on.</li><li>Integrated large language model providers behind a unified provider abstraction.</li><li>Exposed tools and context to AI clients through the Model Context Protocol (MCP) for agentic, tool-augmented workflows.</li></ul>
-<h2>Architecture</h2><figure class="diagram" aria-label="Simplified architecture diagram"><div class="flow"><div class="box g"><b>Project description</b><small>natural language</small></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box a"><b>Requirements</b></div><div class="box b"><b>Team and roles</b></div><div class="box c"><b>Architecture</b></div><div class="box a"><b>Development</b></div><div class="box b"><b>Deployment</b></div><div class="box d"><b>Schedule</b></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box g"><b>Reports</b><small>traceable artifacts</small></div></div><div class="lane"><div class="lbl">Shared foundation</div><div class="flow"><div class="box d"><b>LLM provider abstraction</b><small>one interface, many models</small></div><div class="box d"><b>MCP tools and context</b><small>for AI clients</small></div><div class="box d"><b>Typed project model</b><small>saved as readable files</small></div></div></div><figcaption>Simplified, illustrative diagram. Internal hostnames, identifiers and screenshots are intentionally omitted.</figcaption></figure>
-<h2>Outcomes</h2><ul><li>Created as a company innovation initiative and authorised for full-scale implementation.</li></ul>
-<h2>Technologies</h2><div class="chips"><span class="chip">Python</span><span class="chip">LLM providers</span><span class="chip">Model Context Protocol</span><span class="chip">Agents</span><span class="chip">Pydantic</span><span class="chip">YAML</span></div>
-<div class="pn"><a href="deepcraft-ai-hub.html">&larr; DEEPCRAFT AI Hub: Git-Driven Static Delivery</a><a href="controller-configuration-gui.html">Digital-Controller Configuration GUI Refactor &rarr;</a></div></div>
-<footer><div class="wrap">&copy; Alexander Rayev. Project descriptions are generalised and illustrative; no internal screenshots, hostnames or identifiers are shown.
- AWS Architecture Icons &copy; Amazon Web Services, used for diagrams.</div></footer></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport"
+            content="width=device-width,initial-scale=1">
+        <title>Rational AI: Agents for the Software Lifecycle | Alexander
+            Rayev</title><meta name="description"
+            content="A generative-AI platform that orchestrates the whole engineering lifecycle through specialised autonomous agents.">
+        <link rel="stylesheet" href="../assets/style.css"></head>
+    <body><header class="site"><div class="wrap" style="flex-wrap:wrap"><a
+                    class="brand"
+                    href="../index.html">Alexander Rayev</a><nav
+                    aria-label="Main"
+                    style="width:100%;max-width:100%;display:flex;flex-wrap:wrap;gap:8px 12px"><a
+                        href="../index.html#projects">Projects</a><a
+                        href="../index.html#experience">Experience</a><a
+                        href="../index.html#patents">Patents</a><a
+                        href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a
+                        href="../index.html#contact">Contact</a></nav></div></header>
+        <div class="wrap page"><div class="crumbs"><a
+                    href="../index.html">Home</a> &rsaquo; <a
+                    href="../index.html#projects">Projects</a></div>
+            <h1>Rational AI: Agents for the Software Lifecycle</h1><p
+                class="tag">A generative-AI platform that orchestrates the whole
+                engineering lifecycle through specialised autonomous agents.</p>
+            <div class="meta"><div><b>Period</b>2022 – present</div><div><b>My
+                        role</b>Architect, proof of
+                    concept</div><div><b>Employer</b>Infineon</div></div>
+            <h2>The challenge</h2><p>Software lifecycle tooling is fragmented.
+                The goal was one AI-driven project that keeps requirements,
+                team, architecture, development, deployment and schedule
+                connected.</p>
+            <h2>What I built</h2><ul><li>Architected, designed and built the
+                    proof of concept for a generative-AI platform where
+                    specialised, autonomous agents each own a lifecycle
+                    phase.</li><li>Each agent produces structured, traceable
+                    artifacts that later phases build on.</li><li>Integrated
+                    large language model providers behind a unified provider
+                    abstraction.</li><li>Exposed tools and context to AI clients
+                    through the Model Context Protocol (MCP) for agentic,
+                    tool-augmented workflows.</li></ul>
+            <h2>Architecture Evolution</h2><p>The original proof of concept used
+                a Python CLI and local YAML files to run six specialised
+                lifecycle agents. The enterprise target moves the platform
+                behind deterministic security boundaries: Java 21 virtual
+                threads scale I/O-heavy work, Spring AI coordinates agents and
+                guardrails, and PostgreSQL 17 enforces tenant isolation below
+                the application layer.</p>
+            <h2>Four-Plane Multi-Tenant System Architecture</h2><figure class="diagram arch-fig"><img src="../assets/rational-ai/four-plane.svg" alt="Four-plane multi-tenant system architecture: edge security, Spring AI and virtual threads, data and MCP tools, and async ingestion, governance and observability planes with their connections." loading="lazy"><figcaption>Four planes separate identity and quota enforcement, model reasoning, tenant-isolated data and MCP access, and asynchronous governance. Rendered from the architecture specification.</figcaption></figure><h2>Detailed RAG Usage</h2><p>Retrieval is tenant-scoped, hybrid and
+                advisory rather than a free-form knowledge search. Spring Kafka
+                ingests approved project artifacts, architecture decisions and
+                source documentation, partitions them by tenant and writes
+                embeddings for vector search. Queries run through an immutable
+                tenant context and are ACL-filtered before retrieval.</p><figure class="diagram arch-fig"><img src="../assets/rational-ai/rag.svg" alt="Tenant-scoped hybrid RAG pipeline: Kafka ingestion and embedding into a hybrid vector store, then cached, ACL pre-filtered retrieval, ONNX reranking and output guardrails." loading="lazy"><figcaption>Hybrid retrieval combines semantic and keyword matching, applies tenant and ACL filters before ranking, then sends only reranked evidence to lifecycle agents.</figcaption></figure>
+    <ul><li><b>Semantic cache:</b> Redis caches results by tenant, role
+            hash and query embedding, reducing repeat LLM and vector
+            latency without crossing tenant
+            boundaries.</li><li><b>Historical ADR retrieval:</b>
+            Parallel virtual threads retrieve approved architecture
+            decisions alongside fresh project state instead of allowing
+            a prompt to invent standards.</li><li><b>IDE rule
+                grounding:</b> The DevelopmentAgent derives
+            <code>.github/copilot-instructions.md</code> and
+            <code>.cursorrules</code> from approved ADRs and tenant
+            project evidence.</li><li><b>Quality gate:</b> CI AI
+            evaluation blocks retrieval changes below Recall@5 92% or
+            Faithfulness 95% across golden test cases.</li></ul>
+    <h2>End-to-End Request Flow &amp; Confused Deputy
+        Prevention</h2><figure class="diagram arch-fig"><img src="../assets/rational-ai/request-flow.svg" alt="Sequence diagram of the end-to-end request: JWT request, ScopedValue binding, parallel virtual-thread fork for RAG and ADR reads, join, synthesis, transactional save with WORM audit, and SSE streaming." loading="lazy"><figcaption>A single request: scoped tenant context, parallel virtual-thread fan-out, verified join, transactional persistence with audit, and streamed typed artifacts.</figcaption></figure><p><b>Confused deputy prevention:</b> MCP tool schemas never accept
+        <code>tenantId</code> or <code>userId</code> as model-generated
+        arguments. Identity comes only from the Spring Security JWT
+        principal. State-mutating tools expose a <code>draft_*</code>
+        preview, then require a human-approved <code>commit_*</code>
+        call signed with a single-use token.</p>
+    <h2>Outcomes</h2><ul><li>Created as a company innovation initiative
+            and authorised for full-scale
+            implementation.</li><li>Separates model reasoning from
+            deterministic tenant isolation, retrieval ACLs, external
+            actions and audit evidence.</li><li>Uses virtual threads and
+            SSE streaming to keep I/O-heavy LLM, RAG and MCP workflows
+            concurrent without blocking carrier threads.</li></ul>
+    <h2>Technologies</h2><div class="chips"><span class="chip">Java
+            21</span><span class="chip">Spring Boot 3.4</span><span
+            class="chip">Spring AI</span><span class="chip">Virtual
+            Threads</span><span class="chip">PostgreSQL 17
+            RLS</span><span class="chip">Hybrid RAG</span><span
+            class="chip">pgvector / OpenSearch</span><span
+            class="chip">Spring MCP</span><span
+            class="chip">Kafka</span><span class="chip">React
+            SSE</span><span class="chip">Kubernetes</span><span
+            class="chip">Terraform</span><span class="chip">KMS /
+            Vault</span></div>
+    <div class="pn"><a href="deepcraft-ai-hub.html">&larr; DEEPCRAFT AI
+            Hub: Git-Driven Static Delivery</a><a
+            href="controller-configuration-gui.html">Digital-Controller
+            Configuration GUI Refactor &rarr;</a></div></div>
+<footer><div class="wrap">&copy; Alexander Rayev. Project descriptions
+        are generalised and illustrative; no internal screenshots,
+        hostnames or identifiers are shown.
+        AWS Architecture Icons &copy; Amazon Web Services, used for
+        diagrams.</div></footer></body></html>
