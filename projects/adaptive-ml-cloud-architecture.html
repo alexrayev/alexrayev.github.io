@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Adaptive ML Cloud Architecture Deep Dive | Alexander Rayev</title>
+  <meta name="description" content="Architecture deep dive for the database-first, elastic Adaptive ML Cloud platform.">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="../index.html">Alexander Rayev</a>
+      <nav aria-label="Main">
+        <a href="../index.html#projects">Projects</a>
+        <a href="../index.html#experience">Experience</a>
+        <a href="../index.html#patents">Patents</a>
+        <a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a>
+        <a href="../index.html#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap page">
+    <div class="crumbs">
+      <a href="../index.html">Home</a> &rsaquo;
+      <a href="../index.html#projects">Projects</a> &rsaquo;
+      <a href="adaptive-ml-cloud.html">Adaptive ML Cloud</a>
+    </div>
+
+    <h1>Architecture Deep Dive</h1>
+    <p class="tag">Adaptive ML Cloud: database-first ML APIs, elastic distributed computing, and telemetry-driven routing.</p>
+    <div class="meta">
+      <div><b>Architecture</b>Cloud-native, API-first, microservices</div>
+      <div><b>Elastic scale</b>1–20 Dask workers</div>
+      <div><b>Primary platform</b>AWS with serverless containers</div>
+    </div>
+
+    <section>
+      <h2>Executive summary</h2>
+      <div class="deep-summary">
+        <p>Adaptive ML Cloud (AMC) is a next-generation, database-driven machine learning platform that evolved the legacy monolithic three-tier model into a cloud-native, microservices-based, API-first design.</p>
+        <p>It turns PostgreSQL data into production-ready REST APIs, combines FastAPI-hosted ML inference with distributed Dask HPC processing, and scales compute capacity dynamically based on workload demand.</p>
+      </div>
+
+      <div class="metric-grid">
+        <div><b>45 ms</b><span>audio processing</span></div>
+        <div><b>&lt;100 ms</b><span>API response target</span></div>
+        <div><b>1–20</b><span>Dask workers</span></div>
+        <div><b>95%</b><span>resource utilization</span></div>
+        <div><b>60–85%</b><span>cost reduction</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Platform model</h2>
+      <div class="deep-grid">
+        <article class="deep-card">
+          <h3>Database-first APIs</h3>
+          <p>PostgREST automatically exposes PostgreSQL operations as REST endpoints, shortening the path from database schema to production API.</p>
+        </article>
+        <article class="deep-card">
+          <h3>Purpose-built ML services</h3>
+          <p>FastAPI serves PyTorch and TensorFlow inference workloads, keeping request handling, model execution, and application integration decoupled.</p>
+        </article>
+        <article class="deep-card">
+          <h3>Elastic HPC processing</h3>
+          <p>Dask distributes larger and more complex workloads across a worker pool that grows from 1 to 20 instances as demand changes.</p>
+        </article>
+        <article class="deep-card">
+          <h3>Serverless operations</h3>
+          <p>AWS Fargate containers remove server management from the operating model and align infrastructure capacity with actual usage.</p>
+        </article>
+      </div>
+
+      <h3>Why the architecture changes the operating model</h3>
+      <ul>
+        <li><b>Horizontal, not vertical, scaling:</b> capacity follows request volume instead of requiring a larger fixed server.</li>
+        <li><b>Distributed fault boundaries:</b> independent services prevent a failure in one capability from taking down the entire platform.</li>
+        <li><b>Technology optimization:</b> PostgREST handles data APIs, FastAPI handles ML inference, and Dask handles distributed computation.</li>
+        <li><b>Database-native capabilities:</b> vector similarity search and PostgreSQL-backed state reduce infrastructure dependencies and keep data close to processing.</li>
+        <li><b>Automation:</b> infrastructure-as-code, auto-scaling, observability, and policy controls replace repetitive manual operations.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>System architecture overview</h2>
+      <p>The routing layer classifies each request from its payload, computational characteristics, latency needs, resource availability, and historical behavior. It then selects the appropriate fast or high-performance execution path, records telemetry, and feeds policy updates back into the routing engine.</p>
+
+      <figure class="architecture-image">
+        <img src="../assets/amc/figure-1-system-architecture.svg" alt="Figure 1 from the AMC technical diagrams: system architecture overview showing client, API gateway, intelligent router, policy engine, fast track, HPC track, persistent data, monitoring, and workers." loading="lazy">
+        <figcaption>Figure 1 — System Architecture Overview. Vector redraw of the diagram in <a href="../data/AMC.pdf">AMC.pdf</a>.</figcaption>
+      </figure>
+
+      <div class="deep-grid">
+        <article class="deep-card">
+          <h3>Fast track</h3>
+          <p>Optimized for small payloads and latency-sensitive requests that should avoid queueing behind large batch operations.</p>
+        </article>
+        <article class="deep-card">
+          <h3>HPC track</h3>
+          <p>Optimized for large, throughput-intensive workloads that benefit from distributed worker capacity.</p>
+        </article>
+        <article class="deep-card">
+          <h3>Policy engine</h3>
+          <p>Simulates candidate policies, compares outcomes, and applies routing changes only through controlled, observable updates.</p>
+        </article>
+        <article class="deep-card">
+          <h3>Telemetry and control</h3>
+          <p>Latency, throughput, errors, utilization, and worker state provide the feedback needed for safe adaptation.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Adaptive routing decision flow</h2>
+      <p>Incoming requests are analyzed in multiple dimensions rather than routed by one fixed threshold. The decision engine combines payload size, estimated compute demand, latency sensitivity, historical performance, and live Fast Track and HPC Track availability.</p>
+
+      <figure class="architecture-image narrow">
+        <img src="../assets/amc/figure-2-decision-flow.svg" alt="Figure 2 from the AMC technical diagrams: adaptive routing decision flow for request characterization, fast or HPC routing, execution, telemetry, and policy adjustment." loading="lazy">
+        <figcaption>Figure 2 — Decision Flow Algorithm. Vector redraw of the diagram in <a href="../data/AMC.pdf">AMC.pdf</a>.</figcaption>
+      </figure>
+
+      <h3>Routing policy</h3>
+      <ul>
+        <li>Small payloads and low-latency requests proceed to the Fast Track when capacity is available.</li>
+        <li>Large payloads and compute-intensive work proceed to the HPC Track and task queue.</li>
+        <li>When Fast Track capacity is constrained, policy evaluation determines whether overflow is safe or should remain on the HPC path.</li>
+        <li>Execution outcomes feed back into the policy engine, where routing thresholds can be adjusted without abandoning guardrails.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Components and end-to-end request flow</h2>
+      <p>The execution plane separates request classification, policy optimization, task delivery, and compute execution. Telemetry closes the loop: policy decisions are informed by observed performance and updated through controlled routing thresholds.</p>
+
+      <figure class="architecture-image">
+        <img src="../assets/amc/figure-3-components-and-data-flow.svg" alt="Figure 3 from the AMC technical diagrams: system components and data flow across the intelligent routing layer, adaptive policy optimization layer, and execution layer." loading="lazy">
+        <figcaption>Figure 3 — System Components and Data Flow. Vector redraw of the diagram in <a href="../data/AMC.pdf">AMC.pdf</a>.</figcaption>
+      </figure>
+
+      <figure class="architecture-image narrow">
+        <img src="../assets/amc/figure-4-request-flow.svg" alt="Figure 4 from the AMC technical diagrams: request flow from client request through the intelligent router, policy engine and telemetry system to the fast track synchronous response or the HPC track, task queue and workers asynchronous response." loading="lazy">
+        <figcaption>Figure 4 — Request Flow. Vector redraw of the diagram in <a href="../data/AMC.pdf">AMC.pdf</a>.</figcaption>
+      </figure>
+
+      <div class="deep-grid">
+        <article class="deep-card">
+          <h3>1. Request intake</h3>
+          <p>The client sends work through the API gateway. The intelligent router reads the policy and request characteristics.</p>
+        </article>
+        <article class="deep-card">
+          <h3>2. Classification</h3>
+          <p>The system estimates payload impact, latency sensitivity, compute demand, and live resource availability.</p>
+        </article>
+        <article class="deep-card">
+          <h3>3. Controlled routing</h3>
+          <p>The policy engine selects Fast Track execution or HPC task queuing based on current telemetry and policy.</p>
+        </article>
+        <article class="deep-card">
+          <h3>4. Learning feedback</h3>
+          <p>Responses and performance metrics update policy analysis, candidate thresholds, and future routing behavior.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Business and developer value</h2>
+      <div class="deep-grid">
+        <article class="deep-card">
+          <h3>For developers</h3>
+          <p>Database-to-API delivery in minutes, a modern Python and cloud-native stack, and automatic scaling without capacity planning.</p>
+        </article>
+        <article class="deep-card">
+          <h3>For business</h3>
+          <p>Predictable usage-based cost, shorter time-to-market, JWT security, VPC isolation, and centralized monitoring.</p>
+        </article>
+        <article class="deep-card">
+          <h3>For DevOps</h3>
+          <p>Zero server management, infrastructure-as-code deployment, and built-in CloudWatch metrics and alerting.</p>
+        </article>
+      </div>
+
+      <h3>Measured platform outcomes</h3>
+      <ul>
+        <li>Deployment time improved from months to approximately five minutes.</li>
+        <li>Cost shifted from a $500–2,000 monthly baseline toward an estimated $50–300 environment range.</li>
+        <li>ML development cycles were reported as 80% faster, with direct environment savings of $450–1,700 per month.</li>
+        <li>The platform produced PostgreSQL-native vector search, eliminated Redis/SQS dependencies, and introduced distributed failure isolation.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Adaptive routing benchmark</h2>
+      <p>Validation used a mixed workload of 70% small requests under 1 KB, 20% medium requests from 1–100 KB, and 10% large requests over 100 KB. The simulated 24-hour burst pattern compared static routing against adaptive routing across 10 fast-track units and 50 HPC workers.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Metric</th><th>Static routing</th><th>Adaptive routing</th><th>Improvement</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>P50 latency</td><td>520 ms</td><td>85 ms</td><td>84% reduction</td></tr>
+            <tr><td>P95 latency</td><td>2,100 ms</td><td>420 ms</td><td>80% reduction</td></tr>
+            <tr><td>P99 latency</td><td>8,500 ms</td><td>2,800 ms</td><td>67% reduction</td></tr>
+            <tr><td>Throughput</td><td>1,200 req/s</td><td>1,450 req/s</td><td>21% increase</td></tr>
+            <tr><td>Compute cost</td><td>$450/day</td><td>$310/day</td><td>31% reduction</td></tr>
+            <tr><td>Error rate</td><td>0.8%</td><td>0.2%</td><td>75% reduction</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <h2>Technology stack</h2>
+    <div class="chips">
+      <span class="chip">AWS</span>
+      <span class="chip">PostgreSQL</span>
+      <span class="chip">PostgREST</span>
+      <span class="chip">FastAPI</span>
+      <span class="chip">PyTorch</span>
+      <span class="chip">TensorFlow</span>
+      <span class="chip">Dask</span>
+      <span class="chip">AWS Fargate</span>
+      <span class="chip">MLflow</span>
+      <span class="chip">Vector search</span>
+      <span class="chip">CloudWatch</span>
+      <span class="chip">AWS CDK</span>
+    </div>
+
+    <div class="pn">
+      <a href="adaptive-ml-cloud.html">&larr; Adaptive ML Cloud overview</a>
+      <a href="adaptive-ml-kube.html">Adaptive ML Kube: Universal Deployment Platform &rarr;</a>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">&copy; Alexander Rayev. Project descriptions are generalised and illustrative; no internal hostnames or identifiers are shown. Technical diagrams are vector redraws of the supplied AMC PDF figures.</div>
+  </footer>
+</body>
+</html>

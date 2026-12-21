@@ -666,6 +666,120 @@ footer {
     font-size: 1.1rem
 }
 
+.deep-summary {
+   border-left: 4px solid var(--accent2);
+   background: linear-gradient(135deg, var(--card), transparent);
+   border-radius: 0 12px 12px 0;
+   padding: 18px 20px;
+   margin: 18px 0
+}
+
+.deep-summary p:last-child {
+   margin-bottom: 0
+}
+
+.deep-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+   gap: 14px;
+   margin: 18px 0
+}
+
+.deep-card {
+   background: var(--card);
+   border: 1px solid var(--line);
+   border-radius: 12px;
+   padding: 16px
+}
+
+.deep-card h3 {
+   margin: 0 0 8px;
+   color: var(--accent)
+}
+
+.deep-card p {
+   margin: 0
+}
+
+.metric-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+   gap: 12px;
+   margin: 18px 0
+}
+
+.metric-grid div {
+   background: var(--card);
+   border-top: 3px solid var(--accent);
+   border-radius: 8px;
+   padding: 14px
+}
+
+.metric-grid b {
+   display: block;
+   color: var(--accent);
+   font-size: 1.45rem;
+   line-height: 1.15
+}
+
+.metric-grid span {
+   color: var(--muted);
+   font-size: .86rem
+}
+
+.table-wrap {
+   overflow-x: auto;
+   border: 1px solid var(--line);
+   border-radius: 12px
+}
+
+.table-wrap table {
+   width: 100%;
+   border-collapse: collapse;
+   min-width: 560px
+}
+
+.table-wrap th,
+.table-wrap td {
+   text-align: left;
+   padding: 11px 14px;
+   border-bottom: 1px solid var(--line)
+}
+
+.table-wrap th {
+   background: var(--card);
+   color: var(--accent)
+}
+
+.table-wrap tr:last-child td {
+   border-bottom: 0
+}
+
+.architecture-image {
+   background: #fff;
+   border: 1px solid var(--line);
+   border-radius: 12px;
+   padding: 10px;
+   margin: 14px 0
+}
+
+.architecture-image img {
+   display: block;
+   width: 100%;
+   object-fit: contain
+}
+
+.architecture-image.narrow img {
+    max-width: 580px;
+    margin: 0 auto
+}
+
+.architecture-image figcaption {
+   color: var(--muted);
+   font-size: .88rem;
+   margin: 8px 6px 2px
+}
+
 figure.cert {
     margin: 18px 0 0;
     max-width: 560px
