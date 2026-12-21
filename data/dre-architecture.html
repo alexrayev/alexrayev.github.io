@@ -1,0 +1,1741 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>McKinley Dynamic Rendering Engine - Architecture</title>
+  <style>
+    :root {
+      --ink: #1d1d1d;
+      --muted: #575352;
+      --paper: #ffffff;
+      --panel: #ffffff;
+      --card: #f7f7f7;
+      --line: #e6e6e6;
+      --blue: #0a8276;
+      --cyan: #35c2b3;
+      --purple: #08665c;
+      --orange: #f97414;
+      --green: #9bba43;
+      --red: #c53030;
+      --dark: #10171a;
+      --chip: #dff4f3;
+      --chipfg: #08665c;
+      --shadow: 0 8px 24px rgba(29, 29, 29, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 17px/1.6 "Source Sans 3", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+    a { color: var(--blue); }
+    code, pre { font-family: "Cascadia Code", Consolas, monospace; }
+    .hero {
+      color: var(--ink);
+      background: var(--paper);
+      border-bottom: 4px solid var(--green);
+      padding: 56px max(24px, calc((100vw - 1260px) / 2)) 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero:after { display: none; }
+    .eyebrow { color: var(--blue); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 900px; margin: 0 0 4px; color: var(--ink); font-size: clamp(2.1rem, 4vw, 2.6rem); line-height: 1.15; letter-spacing: -.02em; }
+    .subtitle { max-width: 760px; color: var(--muted); font-size: 1.1rem; }
+    .meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+    .chip { border: 0; background: var(--chip); color: var(--chipfg); border-radius: 999px; padding: 7px 12px; }
+    .layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); max-width: 1260px; margin: 0 auto; gap: 32px; padding: 34px 24px 80px; }
+    nav { align-self: start; position: sticky; top: 22px; }
+    nav .card { padding: 20px; }
+    nav strong { display: block; margin-bottom: 8px; }
+    nav a { display: block; padding: 7px 0; text-decoration: none; color: var(--muted); border-bottom: 1px solid #edf0f5; }
+    nav a:hover { color: var(--blue); }
+    main { min-width: 0; }
+    section { scroll-margin-top: 22px; margin-bottom: 26px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    section.card { padding: clamp(20px, 3vw, 34px); }
+    h2 { font-size: 1.8rem; margin: 0 0 12px; letter-spacing: -.02em; }
+    h3 { font-size: 1.18rem; margin: 25px 0 8px; }
+    h4 { font-size: 1rem; margin: 18px 0 7px; }
+    .lead { color: var(--muted); font-size: 1.05rem; }
+    .note { border-left: 4px solid var(--blue); background: #eef8f7; padding: 13px 16px; border-radius: 0 10px 10px 0; }
+    .warning { border-left-color: #f97414; background: #fff8f1; }
+    .critical { border-left-color: var(--red); background: #fff3f3; }
+    .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 22px 0 6px; }
+    .kpi { background: #f8fafc; border: 1px solid var(--line); border-radius: 13px; padding: 13px; }
+    .kpi b { display: block; color: var(--blue); font-size: 1.4rem; }
+    .kpi span { color: var(--muted); font-size: .82rem; }
+    .diagram {
+      margin: 20px 0 10px;
+      padding: 18px;
+      background: #fbfcff;
+      border: 1px solid #dce3ef;
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+    .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+    .diagram .title { font-weight: 700; font-size: 20px; }
+    .diagram .box { stroke-width: 1.5; rx: 10; }
+    .diagram .label { font-family: "Segoe UI", Arial, sans-serif; fill: #14213d; }
+    .diagram .small { font-size: 12px; fill: #526077; }
+    .diagram .bold { font-weight: 700; }
+    .diagram .arrow { stroke: #526077; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .diagram .dashed { stroke-dasharray: 7 6; }
+    details { margin: 8px 0 22px; border: 1px solid #e2e7ef; border-radius: 10px; background: #fafbfe; }
+    summary { cursor: pointer; padding: 10px 14px; font-weight: 650; color: var(--blue); }
+    pre { white-space: pre-wrap; margin: 0; padding: 16px; overflow: auto; font-size: 12px; color: #d9f2ff; background: #091b2c; border-radius: 0 0 9px 9px; }
+    table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: .92rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e7ef; text-align: left; vertical-align: top; }
+    th { background: #f4f7fb; color: #31405b; }
+    ul.tight { margin: 8px 0; padding-left: 20px; }
+    li + li { margin-top: 5px; }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .package-flow {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 22px;
+      margin: 20px 0 10px;
+    }
+    .package-column {
+      position: relative;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .package-column.desktop { background: #fff4e8; border-color: #efb77e; }
+    .package-column.telemetry { background: #eef9f8; border-color: #7bc7c4; }
+    .package-column.grafana { background: #f4effc; border-color: #b89bdf; }
+    .package-column.view { background: #eaf3fb; border-color: #91b7d8; }
+    .package-column:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: -18px;
+      top: 50%;
+      width: 14px;
+      border-top: 2px solid #526077;
+    }
+    .package-column:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: calc(50% - 4px);
+      width: 8px;
+      height: 8px;
+      border-top: 2px solid #526077;
+      border-right: 2px solid #526077;
+      transform: rotate(45deg);
+      z-index: 1;
+    }
+    .package-column h4 {
+      margin: 0 0 12px;
+      line-height: 1.25;
+    }
+    .package-item {
+      min-height: 72px;
+      margin-top: 8px;
+      padding: 10px;
+      border: 1px solid rgba(82, 96, 119, .18);
+      border-radius: 9px;
+      background: rgba(255,255,255,.92);
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      font-size: .82rem;
+    }
+    .package-item b {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--ink);
+    }
+    .package-item small {
+      display: block;
+      color: var(--muted);
+    }
+    .refactor-flow {
+      grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.8fr);
+      align-items: center;
+    }
+    .refactor-flow .package-column::before,
+    .refactor-flow .package-column::after {
+      display: none;
+    }
+    .refactor-flow .package-column {
+      align-self: stretch;
+    }
+    .refactor-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue);
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .refactor-arrow span {
+      display: block;
+      transform: translateX(-1px);
+    }
+    .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .badge { display: inline-block; font-size: .75rem; font-weight: 750; letter-spacing: .04em; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--chipfg); text-transform: uppercase; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .sequence { font-size: .9rem; }
+    .source-map { font-size: .82rem; }
+    .footer { color: var(--muted); text-align: center; padding: 30px 0 50px; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { position: static; }
+      nav .card { display: none; }
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .package-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .refactor-flow { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.8fr); }
+      .package-column:nth-child(2)::after,
+      .package-column:nth-child(2)::before { display: none; }
+    }
+    @media (max-width: 650px) {
+      .hero { padding-top: 50px; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .grid2 { grid-template-columns: 1fr; }
+      .package-flow { grid-template-columns: 1fr; }
+      .refactor-flow { grid-template-columns: 1fr; }
+      .refactor-arrow {
+        height: 34px;
+      }
+      .refactor-arrow span {
+        transform: rotate(90deg);
+      }
+      .package-column:not(:last-child)::after {
+        right: 50%;
+        top: auto;
+        bottom: -17px;
+        width: 2px;
+        height: 13px;
+        border-top: 0;
+        border-left: 2px solid #526077;
+      }
+      .package-column:not(:last-child)::before {
+        right: calc(50% - 5px);
+        top: auto;
+        bottom: -17px;
+        transform: rotate(135deg);
+      }
+    }
+    @media print {
+      body { background: white; }
+      .hero { padding: 25px; }
+      .layout { display: block; padding: 0; }
+      nav { display: none; }
+      section.card { box-shadow: none; break-inside: avoid; margin: 14px 0; }
+      details { display: none; }
+      .diagram { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="eyebrow">McKinley / Dynamic Rendering Engine</div>
+    <h1>Architecture of JSON-driven GUI creation</h1>
+    <p class="subtitle">
+      An implementation-grounded map of how product manifests become visible tools, panel JSON becomes Angular
+      components, device values become reactive fields, and user edits become PMBus, SVID, register, firmware, or
+      design-data operations.
+    </p>
+    <div class="meta">
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav aria-label="Document navigation">
+      <div class="card">
+        <strong>Architecture guide</strong>
+        <a href="#summary">Executive summary</a>
+        <a href="#layers">System architecture</a>
+        <a href="#config-model">Configuration model</a>
+        <a href="#render-sequence">Render sequence</a>
+        <a href="#state-io">State and I/O</a>
+        <a href="#dependencies">Dependency engine</a>
+        <a href="#function-hooks">JavaScript function hooks</a>
+        <a href="#responsive-grid">Rows, columns &amp; dummy layout</a>
+        <a href="#dual-modes">Dual rendering modes</a>
+        <a href="#popout-window">Pop-out window architecture</a>
+        <a href="#embedded-grafana">Embedded Grafana &amp; telemetry</a>
+        <a href="#filtering">Eligibility and filtering</a>
+        <a href="#examples">Concrete examples</a>
+        <a href="#extension">Extension guide</a>
+        <a href="#quality">Quality and risks</a>
+        <a href="#source-map">Implementation map</a>
+        <a href="#controller-refactor">Digital-Controller GUI Refactor</a>
+      </div>
+    </nav>
+
+    <main>
+      <section id="summary" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">01 / Executive summary</div>
+        <h2>The DRE is a configuration-orchestrated Angular runtime, not a generic JSON-to-HTML interpreter</h2>
+        <p class="lead">
+          McKinley uses JSON at three levels: a silicon manifest selects tools and sections; a panel document describes
+          panels, groups, and fields; and field metadata describes controls, I/O targets, formatting, validation, and
+          reactive dependencies. Angular still provides the runtime components, lifecycle, templates, services, and
+          physical-device abstraction.
+        </p>
+        <div class="note">
+          <b>Core split:</b> if a panel declares <code>component</code>, DRE resolves a registered Angular component.
+          Otherwise the generic renderer creates groups and chooses field components from the field <code>type</code>.
+        </div>
+        <div class="kpis">
+          <div class="kpi"><b>261</b><span>JSON files under tools</span></div>
+          <div class="kpi"><b>374</b><span>Panel definitions</span></div>
+          <div class="kpi"><b>292</b><span>Declarative panels</span></div>
+          <div class="kpi"><b>82</b><span>Custom component panels</span></div>
+          <div class="kpi"><b>2,568</b><span>Declared fields</span></div>
+          <div class="kpi"><b>759</b><span>Dependency blocks</span></div>
+        </div>
+        <p class="lead" style="font-size:.88rem">
+          Inventory was calculated from the checked-in <code>src/config/design-tools/tools/**/*.json</code> corpus.
+          Counts describe current workspace content and are intended as architectural scale indicators.
+        </p>
+      </section>
+
+      <section id="layers" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">02 / System architecture</div>
+        <h2>Layered view: selection, rendering, state, adaptation, and transport</h2>
+        <p>
+          Configuration controls composition. Angular components control presentation. <code>ValueStore</code> owns
+          tracked values and dirty state. <code>DeviceValue</code> subclasses translate a field's <code>ioType</code>
+          to the corresponding device API. This separation makes a declarative field independent of the underlying
+          physical transport.
+        </p>
+        <div class="diagram" role="img" aria-label="DRE layered system architecture">
+          <svg viewBox="0 0 1080 610" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="610" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">McKinley DRE - runtime layers</text>
+
+            <rect class="box" x="35" y="80" width="250" height="470" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="112">1. Configuration</text>
+            <rect class="box" x="58" y="135" width="205" height="76" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="163">Product manifest</text>
+            <text class="small" x="78" y="185">groups / tools / sections / json</text>
+            <text class="small" x="78" y="202">design-tools.{silicon}.json</text>
+            <rect class="box" x="58" y="230" width="205" height="82" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="258">Panel document</text>
+            <text class="small" x="78" y="280">panels / groups / fields</text>
+            <text class="small" x="78" y="297">or component + dataSource</text>
+            <rect class="box" x="58" y="331" width="205" height="87" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="359">Behavior metadata</text>
+            <text class="small" x="78" y="381">format / dependencies / width</text>
+            <text class="small" x="78" y="398">validation / additionalWrites</text>
+            <rect class="box" x="58" y="437" width="205" height="87" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="465">Schemas</text>
+            <text class="small" x="78" y="487">designTools, panel, group, field</text>
+            <text class="small" x="78" y="504">dependency, validation</text>
+
+            <rect class="box" x="315" y="80" width="225" height="470" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="338" y="112">2. Selection &amp; filtering</text>
+            <rect class="box" x="338" y="140" width="178" height="66" fill="#fff" stroke="#7bc7c4"/>
+            <text class="label bold" x="355" y="167">DesignToolsService</text>
+            <text class="small" x="355" y="190">load + basedOn merge</text>
+            <rect class="box" x="338" y="226" width="178" height="94" fill="#fff" stroke="#7bc7c4"/>
+            <text class="label bold" x="355" y="252">Eligibility</text>
+            <text class="small" x="355" y="274">silicon / revision / mode</text>
+            <text class="small" x="355" y="291">part / entitlement / topology</text>
+            <text class="small" x="355" y="308">register conditions</text>
+            <rect class="box" x="338" y="340" width="178" height="77" fill="#fff" stroke="#7bc7c4"/>
+            <text class="label bold" x="355" y="367">DesignToolsHost</text>
+            <text class="small" x="355" y="390">selected tools × sections</text>
+            <rect class="box" x="338" y="437" width="178" height="87" fill="#fff" stroke="#7bc7c4"/>
+            <text class="label bold" x="355" y="464">DesignToolsSection</text>
+            <text class="small" x="355" y="486">GET panel JSON; panel filters</text>
+            <text class="small" x="355" y="503">protocol / mode / entitlement</text>
+
+            <rect class="box" x="570" y="80" width="225" height="470" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="593" y="112">3. Angular rendering</text>
+            <rect class="box" x="593" y="140" width="178" height="72" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="610" y="167">Panel renderer</text>
+            <text class="small" x="610" y="190">groups / images / shell</text>
+            <rect class="box" x="593" y="232" width="178" height="72" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="610" y="259">Field chooser</text>
+            <text class="small" x="610" y="282">type → Angular component</text>
+            <rect class="box" x="593" y="324" width="178" height="72" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="610" y="351">Custom registry</text>
+            <text class="small" x="610" y="374">component → Angular Type</text>
+            <rect class="box" x="593" y="416" width="178" height="108" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="610" y="443">Read/write panel</text>
+            <text class="small" x="610" y="466">Read / Write commands</text>
+            <text class="small" x="610" y="483">dirty indicator and busy state</text>
+            <text class="small" x="610" y="500">global readAll / writeAll</text>
+
+            <rect class="box" x="825" y="80" width="225" height="470" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="848" y="112">4. State &amp; device I/O</text>
+            <rect class="box" x="848" y="140" width="178" height="72" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="865" y="167">ValueStore</text>
+            <text class="small" x="865" y="190">values / loops / dirty / errors</text>
+            <rect class="box" x="848" y="232" width="178" height="72" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="865" y="259">DeviceValue</text>
+            <text class="small" x="865" y="282">read, write, format, metadata</text>
+            <rect class="box" x="848" y="324" width="178" height="108" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="865" y="351">I/O adapters</text>
+            <text class="small" x="865" y="373">register, PMBus, SVID, SVI3</text>
+            <text class="small" x="865" y="390">firmware, GUI, setting, design</text>
+            <text class="small" x="865" y="407">keyword, text, telemetry</text>
+            <rect class="box" x="848" y="452" width="178" height="72" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="865" y="479">xdp-devices + driver</text>
+            <text class="small" x="865" y="502">cache and device transport</text>
+
+            <path class="arrow" d="M285 300H315"/>
+            <path class="arrow" d="M540 300H570"/>
+            <path class="arrow" d="M795 280H825"/>
+          </svg>
+        </div>
+      </section>
+
+      <section id="config-model" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">03 / Configuration model</div>
+        <h2>The JSON contract is hierarchical and deliberately composable</h2>
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">Navigation layer</span>
+            <h4><code>design-tools.{silicon}.json</code></h4>
+            <ul class="tight">
+              <li><code>groups[]</code> organizes the left-side tool catalog.</li>
+              <li><code>tools[]</code> are user-selectable features.</li>
+              <li><code>sections[]</code> point to panel JSON relative paths.</li>
+              <li><code>basedOn</code> supports a one-level shallow inheritance merge.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <span class="badge">Panel layer</span>
+            <h4><code>tools/.../*.json</code></h4>
+            <ul class="tight">
+              <li><code>panels[]</code> may contain generic or custom panel definitions.</li>
+              <li><code>groups[]</code> control layout, visibility, entitlement, and part filtering.</li>
+              <li><code>fields[]</code> bind a UI control to a named I/O source and behavior.</li>
+              <li><code>images[]</code> may be static paths or field-like dynamic image controls.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="diagram" role="img" aria-label="DRE JSON configuration object hierarchy">
+          <svg viewBox="0 0 1080 520" xmlns="http://www.w3.org/2000/svg">
+            <rect width="1080" height="520" rx="18" fill="#fbfcff"/>
+            <defs><marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <text class="label title" x="35" y="40">Configuration hierarchy and decision points</text>
+
+            <rect class="box" x="42" y="90" width="235" height="92" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="119">DesignToolsConfig</text>
+            <text class="small" x="60" y="143">defaultSections[] · summaryTabs[]</text>
+            <text class="small" x="60" y="164">groups[] · basedOn?</text>
+            <rect class="box" x="340" y="90" width="210" height="92" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="359" y="119">Group</text>
+            <text class="small" x="359" y="143">name · isOpen · hide</text>
+            <text class="small" x="359" y="164">tools[]</text>
+            <rect class="box" x="613" y="90" width="210" height="92" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="632" y="119">Tool</text>
+            <text class="small" x="632" y="143">eligibility conditions</text>
+            <text class="small" x="632" y="164">sections[]</text>
+            <rect class="box" x="875" y="90" width="175" height="92" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="893" y="119">Section</text>
+            <text class="small" x="893" y="143">name · json</text>
+            <text class="small" x="893" y="164">local conditions</text>
+
+            <rect class="box" x="350" y="275" width="250" height="138" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="370" y="305">PanelConfig</text>
+            <text class="small" x="370" y="330">id · title · help · loopAgnostic</text>
+            <text class="small" x="370" y="350">component? · dataSource?</text>
+            <text class="small" x="370" y="370">operatingModes · partNumbers</text>
+            <text class="small" x="370" y="390">visible · availableForProtocolIDs</text>
+            <rect class="box" x="670" y="260" width="175" height="92" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="689" y="289">GroupConfig</text>
+            <text class="small" x="689" y="312">layout · status</text>
+            <text class="small" x="689" y="332">visibility · fields[]</text>
+            <rect class="box" x="670" y="380" width="175" height="92" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="689" y="409">FieldConfig</text>
+            <text class="small" x="689" y="432">type · ioType · name</text>
+            <text class="small" x="689" y="452">behavior metadata</text>
+            <rect class="box" x="885" y="255" width="165" height="98" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="902" y="284">Dependencies[]</text>
+            <text class="small" x="902" y="307">on values</text>
+            <text class="small" x="902" y="327">affects actions</text>
+            <rect class="box" x="885" y="380" width="165" height="98" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="902" y="409">Format / writes</text>
+            <text class="small" x="902" y="432">read + write expressions</text>
+            <text class="small" x="902" y="452">additionalWrites[]</text>
+
+            <path d="M277 136H340M550 136H613M823 136H875" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+            <path d="M963 182C965 220 480 220 475 275" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+            <path d="M600 320H670M758 352V380M845 306H885M845 426H885" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+            <text class="small" x="290" y="120">1</text><text class="small" x="570" y="120">many</text><text class="small" x="835" y="120">many</text>
+            <text class="small bold" x="700" y="225">panel branch</text>
+            <text class="small bold" x="38" y="460">Schemas describe the intended contract; TypeScript interfaces are the runtime type model.</text>
+            <text class="small" x="38" y="480">At runtime, JSON is fetched with Angular HttpClient and is not compiled into TypeScript components.</text>
+          </svg>
+        </div>
+        <table>
+          <thead><tr><th>Contract area</th><th>Representative properties</th><th>Runtime consumer</th></tr></thead>
+          <tbody>
+            <tr><td>Presentation</td><td><code>type</code>, <code>label</code>, <code>units</code>, <code>options</code>, <code>columns</code>, <code>images</code></td><td>Panel, group, field chooser, concrete field components</td></tr>
+            <tr><td>Identity / storage</td><td><code>id</code>, <code>name</code>, <code>ioType</code>, <code>valueStorageMode</code>, <code>width</code></td><td>ValueStore and DeviceValue factory</td></tr>
+            <tr><td>Eligibility</td><td><code>operatingModes</code>, <code>partNumbers</code>, <code>entitlement</code>, <code>deviceStates</code>, register conditions</td><td>Pipes, DesignToolsService, section logic</td></tr>
+            <tr><td>Behavior</td><td><code>dependencies</code>, <code>format</code>, <code>validationTests</code>, <code>additionalWrites</code>, custom functions</td><td>FieldBaseDirective, formatters, dependency engine</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="render-sequence" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">04 / Render sequence</div>
+        <h2>From device selection to a mounted panel</h2>
+        <div class="diagram" role="img" aria-label="Sequence from selected device through DRE rendering">
+          <svg viewBox="0 0 1080 650" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="650" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Initialization and rendering sequence</text>
+            <g class="label bold" text-anchor="middle">
+              <text x="120" y="78">DeviceService</text><text x="300" y="78">DesignToolsService</text>
+              <text x="495" y="78">Section + HTTP</text><text x="690" y="78">Panel branch</text><text x="920" y="78">State / device API</text>
+            </g>
+            <g stroke="#9fb0c7" stroke-width="2" stroke-dasharray="5 6">
+              <line x1="120" y1="90" x2="120" y2="610"/><line x1="300" y1="90" x2="300" y2="610"/>
+              <line x1="495" y1="90" x2="495" y2="610"/><line x1="690" y1="90" x2="690" y2="610"/>
+              <line x1="920" y1="90" x2="920" y2="610"/>
+            </g>
+            <g class="label small">
+              <text x="38" y="120">1. selected$ emits device</text>
+              <text x="235" y="166">2. load design-tools.{silicon}.json</text>
+              <text x="235" y="204">3. optionally merge basedOn manifest</text>
+              <text x="235" y="259">4. filter tools / sections by device conditions</text>
+              <text x="410" y="315">5. selected section carries json relative path</text>
+              <text x="410" y="357">6. GET config/design-tools/tools/{json}</text>
+              <text x="605" y="416">7. panel-level operation, entitlement, part filters</text>
+              <text x="605" y="467">8A. component → registry + panelConfig injection</text>
+              <text x="605" y="502">8B. generic → groups + field chooser</text>
+              <text x="754" y="548">9. field init requests DeviceValue from ValueStore</text>
+              <text x="754" y="585">10. adapter reads selected device; metadata + values stream back</text>
+            </g>
+            <g fill="none" stroke="#526077" stroke-width="2" marker-end="url(#arrow3)">
+              <path d="M120 132H300"/><path d="M300 178H390V178"/>
+              <path d="M300 215H380"/><path d="M300 270H495"/>
+              <path d="M300 326H495"/><path d="M495 368H690"/>
+              <path d="M495 428H690"/><path d="M690 478H820"/>
+              <path d="M690 513H800"/><path d="M800 560H920"/>
+              <path d="M920 596H800" stroke-dasharray="7 5"/>
+            </g>
+            <rect x="62" y="600" width="930" height="31" rx="8" fill="#eaf7f5" stroke="#8acbc7"/>
+            <text class="label small bold" x="79" y="620">Result: the UI is assembled from the selected product catalog + panel metadata, while I/O state remains in shared reactive stores.</text>
+          </svg>
+        </div>
+        <div class="note">
+          The section intentionally emits an empty panel list before the HTTP result. That avoids briefly rendering
+          stale panels from the previous section while a new panel document is loading.
+        </div>
+      </section>
+
+      <section id="state-io" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">05 / State and I/O</div>
+        <h2>The ValueStore is the DRE's shared reactive state boundary</h2>
+        <p>
+          A panel owns a store keyed by <code>panelConfig.id</code>. Each field requests a <code>DeviceValue</code>;
+          reused names can participate in cross-store width reconciliation. The store aggregates value-change streams,
+          current/original values, dirty loops, global read/write events, and errors.
+        </p>
+        <div class="diagram" role="img" aria-label="DRE read edit and write data flow">
+          <svg viewBox="0 0 1080 680" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="680" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Read / present / edit / write lifecycle</text>
+            <g>
+              <rect class="box" x="45" y="95" width="190" height="78" fill="#fff4e8" stroke="#e67e22"/><text class="label bold" x="65" y="125">Device / local state</text><text class="small" x="65" y="149">register · PMBus · SVID · SVI3</text>
+              <rect class="box" x="300" y="80" width="215" height="108" fill="#eef9f8" stroke="#00a6a6"/><text class="label bold" x="320" y="110">ioType adapter</text><text class="small" x="320" y="134">doRead(loop) / doWrite(value)</text><text class="small" x="320" y="153">metadata, name resolution</text><text class="small" x="320" y="172">cache-and-device strategies</text>
+              <rect class="box" x="585" y="73" width="215" height="125" fill="#f4effc" stroke="#6f42c1"/><text class="label bold" x="605" y="102">DeviceValue</text><text class="small" x="605" y="126">original vs current by loop</text><text class="small" x="605" y="145">dirty strategy + width</text><text class="small" x="605" y="164">valueChanged / errors / messages</text><text class="small" x="605" y="183">dependent read/write handlers</text>
+              <rect class="box" x="850" y="95" width="185" height="78" fill="#eaf3fb" stroke="#1769aa"/><text class="label bold" x="870" y="125">Angular field control</text><text class="small" x="870" y="149">spinner, dropdown, mask...</text>
+            </g>
+            <g fill="none" stroke="#526077" stroke-width="2.2" marker-end="url(#arrow4)">
+              <path d="M235 130H300"/><path d="M515 130H585"/><path d="M800 130H850"/>
+              <path d="M850 170H800" stroke-dasharray="7 5"/><path d="M585 170H515" stroke-dasharray="7 5"/><path d="M300 170H235" stroke-dasharray="7 5"/>
+            </g>
+            <g class="small">
+              <text x="250" y="116" class="bold">read</text><text x="528" y="116" class="bold">value</text><text x="810" y="116" class="bold">display</text>
+              <text x="811" y="191">edit</text><text x="532" y="191">dirty</text><text x="250" y="191">write</text>
+            </g>
+
+            <rect class="box" x="45" y="265" width="300" height="150" fill="#fff" stroke="#cbd3df"/>
+            <text class="label bold" x="65" y="296">Read path</text>
+            <text class="small" x="65" y="320">1. adapter gets raw/decoded device value</text>
+            <text class="small" x="65" y="340">2. metadata provides min / max / resolution / units</text>
+            <text class="small" x="65" y="360">3. original and current values are initialized</text>
+            <text class="small" x="65" y="380">4. formatter.apply() produces GUI representation</text>
+
+            <rect class="box" x="390" y="265" width="300" height="150" fill="#fff" stroke="#cbd3df"/>
+            <text class="label bold" x="410" y="296">Edit path</text>
+            <text class="small" x="410" y="320">1. input is bounded and rounded by metadata</text>
+            <text class="small" x="410" y="340">2. formatter.reverse() converts GUI to raw</text>
+            <text class="small" x="410" y="360">3. width extraction/insertion updates selected bits</text>
+            <text class="small" x="410" y="380">4. dirty strategy compares current with original</text>
+
+            <rect class="box" x="735" y="265" width="300" height="150" fill="#fff" stroke="#cbd3df"/>
+            <text class="label bold" x="755" y="296">Write path</text>
+            <text class="small" x="755" y="320">1. ValueStore.writeValues() visits DeviceValues</text>
+            <text class="small" x="755" y="340">2. only dirty values normally execute</text>
+            <text class="small" x="755" y="360">3. dependent additionalWrites run after write</text>
+            <text class="small" x="755" y="380">4. successful writes update originals</text>
+            <text class="small" x="755" y="399">and clear dirty state</text>
+
+            <rect class="box" x="45" y="465" width="990" height="165" fill="#fbf7ff" stroke="#b89bdf"/>
+            <text class="label bold" x="65" y="497">Storage modes and loop semantics</text>
+            <text class="small" x="65" y="526">multiLoop (default): values are tracked independently for device loops.</text>
+            <text class="small" x="65" y="548">singleValue: all access maps to Loop A; firmware-backed values commonly use this default.</text>
+            <text class="small" x="65" y="570">sharedValue: GUI uses one stored value; SVID may propagate a write to the other loop.</text>
+            <text class="small" x="65" y="592">pSys: storage resolves to the dynamically computed Psys loop.</text>
+            <text class="small" x="620" y="526">Read scope is selected per adapter: all loops, one value, or Psys.</text>
+            <text class="small" x="620" y="548">Field width is sliced from a shared parent value and inserted on edit.</text>
+            <text class="small" x="620" y="570">Device changes refresh values; panel destruction releases the store.</text>
+            <text class="small" x="620" y="592">Errors flow through store errors$ to NotificationService.</text>
+          </svg>
+        </div>
+        <h3><code>ioType</code> dispatch table</h3>
+        <table>
+          <thead><tr><th>ioType</th><th>Concrete adapter</th><th>Primary backing store / operation</th></tr></thead>
+          <tbody>
+            <tr><td><code>register</code> / omitted</td><td><code>RegisterValue</code></td><td>device memory register read/write; binary variant supported</td></tr>
+            <tr><td><code>pmbus</code></td><td><code>PMBusValue</code></td><td>PMBus command catalog, conversion, dynamic resolution/range</td></tr>
+            <tr><td><code>svid</code></td><td><code>SVIDValue</code></td><td>SVID read/write, including computed commands and shared values</td></tr>
+            <tr><td><code>svi3</code></td><td><code>SVI3Value</code></td><td>SVI3 command interface</td></tr>
+            <tr><td><code>firmware</code></td><td><code>FirmwareValue</code></td><td>Firmware register space; default singleValue storage</td></tr>
+            <tr><td><code>gui</code></td><td><code>GUIValue</code></td><td>In-memory/derived display state; no device write</td></tr>
+            <tr><td><code>design</code></td><td><code>DesignValue</code></td><td>Device design-data cache persisted with design/config output</td></tr>
+            <tr><td><code>setting</code></td><td><code>SettingValue</code></td><td>Application local settings</td></tr>
+            <tr><td><code>gamer</code>, <code>keyword</code>, <code>text</code>, <code>advanced-telemetry</code></td><td>Specialized adapters</td><td>Mode-specific or non-register data domains</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="dependencies" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">06 / Reactive behavior</div>
+        <h2>Dependencies turn independent fields into a live configuration graph</h2>
+        <p>
+          A field declares input values through <code>dependencies[].on</code> and mutations through
+          <code>dependencies[].affects</code>. The field base registers the inputs in the panel's ValueStore and
+          subscribes to every dependent <code>valueChanged</code> stream. Each change evaluates expressions or calls a
+          named function and applies the result to the owning field.
+        </p>
+        <div class="diagram" role="img" aria-label="Field dependency engine behavior">
+          <svg viewBox="0 0 1080 650" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="590" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Dependency subscription and action dispatch</text>
+            <rect class="box" x="45" y="105" width="235" height="75" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="65" y="135">Dependency source A</text><text class="small" x="65" y="158">name / ioType / width / variable</text>
+            <rect class="box" x="45" y="215" width="235" height="75" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="65" y="245">Dependency source B</text><text class="small" x="65" y="268">possibly in GUI / firmware / PMBus</text>
+            <rect class="box" x="45" y="325" width="235" height="88" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="65" y="355">Reserved variables</text><text class="small" x="65" y="378">$maxPhases / $siliconRevision</text>
+            <text class="small" x="65" y="397">$silicon</text>
+
+            <rect class="box" x="380" y="175" width="250" height="210" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="405" y="207">Expression/function stage</text>
+            <text class="small" x="405" y="233">Math.js expression compilation</text>
+            <text class="small" x="405" y="255">local named functions</text>
+            <text class="small" x="405" y="277">serialized function environment</text>
+            <text class="small" x="405" y="299">dependency width slicing</text>
+            <text class="small" x="405" y="321">reserved variable substitution</text>
+            <text class="small" x="405" y="343">loop + bit-width resolution</text>
+
+            <rect class="box" x="735" y="82" width="285" height="420" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="760" y="113">Action dispatcher</text>
+            <g class="small">
+              <rect class="box" x="760" y="140" width="230" height="42" fill="#fff" stroke="#c9b7e6"/><text x="776" y="166">value → computed field value</text>
+              <rect class="box" x="760" y="190" width="230" height="42" fill="#fff" stroke="#c9b7e6"/><text x="776" y="216">resolution → dynamic step</text>
+              <rect class="box" x="760" y="240" width="230" height="42" fill="#fff" stroke="#c9b7e6"/><text x="776" y="266">range_lower / range_upper</text>
+              <rect class="box" x="760" y="290" width="230" height="42" fill="#fff" stroke="#c9b7e6"/><text x="776" y="316">visibility / disableWhen</text>
+              <rect class="box" x="760" y="340" width="230" height="42" fill="#fff" stroke="#c9b7e6"/><text x="776" y="366">options / validation</text>
+              <rect class="box" x="760" y="390" width="230" height="76" fill="#fff" stroke="#c9b7e6"/><text x="776" y="416">format → runtime read/write</text><text x="776" y="436">expressions and step rules</text>
+            </g>
+            <path d="M280 142H330V252H380" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow5)"/>
+            <path d="M280 252H380" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow5)"/>
+            <path d="M280 378H330V252H380" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow5)"/>
+            <path d="M630 252H735" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#arrow5)"/>
+            <rect x="380" y="520" width="630" height="100" rx="10" fill="#fff7ed" stroke="#efb77e"/>
+            <text class="label small bold" x="400" y="548">Feedback loop:</text>
+            <text class="small" x="400" y="568">action updates a target DeviceValue → valueChanged</text>
+            <text class="small" x="400" y="588">subscribed dependent fields recalculate → Angular updates the view</text>
+          </svg>
+        </div>
+        <div class="warning note">
+          <b>Architecture constraint:</b> dependency updates and display formatting can trigger more value changes.
+          Cycles, duplicate writes, and unstable expressions must be prevented in configuration design. The implementation
+          already guards one same-value format case and some loop-switch recalculations, but it is not a transactional graph.
+        </div>
+      </section>
+
+      <section id="function-hooks" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">07 / JavaScript function hooks</div>
+        <h2>How JSON invokes registered TypeScript/JavaScript functions</h2>
+        <p class="lead">
+          <code>function</code> is a symbolic name; it is not an inline JavaScript implementation in the JSON.
+          The JSON value selects a pre-registered function from <code>field-base-functions.ts</code>. 
+          <code>functionType</code> tells DRE how the function receives and returns data.
+        </p>
+
+        <div class="diagram" role="img" aria-label="DRE JavaScript function hook execution flow">
+          <svg viewBox="0 0 1080 650" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrowFunction" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10Z" fill="#526077"/>
+              </marker>
+            </defs>
+            <rect width="1080" height="650" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">JSON function hook - resolution and execution</text>
+
+            <rect class="box" x="40" y="90" width="230" height="180" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="122">JSON annotation</text>
+            <text class="small" x="60" y="150">"function": "named_hook"</text>
+            <text class="small" x="60" y="172">"functionType": "local"</text>
+            <text class="small" x="60" y="194">Found in dependency, format,</text>
+            <text class="small" x="60" y="214">additional write, initial value,</text>
+            <text class="small" x="60" y="234">options, or datasource metadata</text>
+
+            <rect class="box" x="330" y="90" width="230" height="180" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="350" y="122">Context preparation</text>
+            <text class="small" x="350" y="150">Collect referenced variables</text>
+            <text class="small" x="350" y="172">or subscribed DeviceValues</text>
+            <text class="small" x="350" y="194">Apply widths and loop selection</text>
+            <text class="small" x="350" y="216">Add reserved device variables</text>
+            <text class="small" x="350" y="238">Pass one typed value to resolver</text>
+
+            <rect class="box" x="620" y="90" width="230" height="180" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="640" y="122">Function resolver</text>
+            <text class="small" x="640" y="150">getFunction(name, values)</text>
+            <text class="small" x="640" y="172">Lookup in the functions map</text>
+            <text class="small" x="640" y="194">Throw when name is missing</text>
+            <text class="small" x="640" y="216">Invoke registered implementation</text>
+            <text class="small" x="640" y="238">Return number, boolean, options, etc.</text>
+
+            <rect class="box" x="910" y="90" width="130" height="180" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="925" y="122">Consumers</text>
+            <text class="small" x="925" y="150">range</text>
+            <text class="small" x="925" y="172">value</text>
+            <text class="small" x="925" y="194">visibility</text>
+            <text class="small" x="925" y="216">format</text>
+            <text class="small" x="925" y="238">options</text>
+
+            <path d="M270 180H330M560 180H620M850 180H910" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#arrowFunction)"/>
+
+            <rect class="box" x="40" y="330" width="310" height="250" fill="#fff" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="362">1. Local function</text>
+            <text class="small" x="60" y="390">"functionType": "local"</text>
+            <text class="small" x="60" y="412">Typical JSON role:</text>
+            <text class="small" x="60" y="434">dependency, format, additional write,</text>
+            <text class="small" x="60" y="454">initial value, or list datasource</text>
+            <text class="small" x="60" y="482">Context may be:</text>
+            <text class="small" x="60" y="504">DeviceValue[] or variable record</text>
+            <text class="small" x="60" y="526">Returns the consumer's required result</text>
+
+            <rect class="box" x="385" y="330" width="310" height="250" fill="#fff" stroke="#00a6a6"/>
+            <text class="label bold" x="405" y="362">2. Serialized function</text>
+            <text class="small" x="405" y="390">"functionType": "serialized"</text>
+            <text class="small" x="405" y="412">Used where the dependency engine</text>
+            <text class="small" x="405" y="432">expects an environment-aware</text>
+            <text class="small" x="405" y="452">function and variable map</text>
+            <text class="small" x="405" y="480">The implementation is looked up</text>
+            <text class="small" x="405" y="500">through getSerializedFunction()</text>
+            <text class="small" x="405" y="520">and serialized context support exists</text>
+            <text class="small" x="405" y="540">for dependency/local function routes</text>
+
+            <rect class="box" x="730" y="330" width="310" height="250" fill="#fff" stroke="#6f42c1"/>
+            <text class="label bold" x="750" y="362">3. Math expression alternative</text>
+            <text class="small" x="750" y="390">Use "expression" for simple formulas</text>
+            <text class="small" x="750" y="412">Use "function" for domain logic</text>
+            <text class="small" x="750" y="434">Do not combine expression and function</text>
+            <text class="small" x="750" y="456">unless that consumer implements fallback</text>
+            <text class="small" x="750" y="484">Expression:</text>
+            <text class="small" x="750" y="504">"expression": "b / 2^a"</text>
+            <text class="small" x="750" y="532">Function:</text>
+            <text class="small" x="750" y="552">"function": "effective_slow_slew_rate"</text>
+
+            <rect x="270" y="608" width="540" height="32" rx="8" fill="#fff7ed" stroke="#efb77e"/>
+            <text class="label small bold" x="290" y="629">Missing names fail explicitly: getFunction throws "Function '&lt;name&gt;' is not implemented."</text>
+          </svg>
+        </div>
+
+        <h3>JSON annotations - representative locations</h3>
+        <table>
+          <thead><tr><th>JSON location</th><th>Annotation</th><th>Runtime input</th><th>Expected result</th></tr></thead>
+          <tbody>
+            <tr><td><code>dependencies[].affects[]</code></td><td><code>function + functionType</code></td><td><code>DeviceValue[]</code> for local dependency functions, or variable record for serialized/value routes</td><td>Applied according to <code>affects.type</code>: value, range, visibility, validation, format, or options</td></tr>
+            <tr><td><code>format.read[] / format.write[]</code></td><td><code>function + functionType</code></td><td><code>$reg</code>, <code>$gui</code>, reserved variables, and substituted dependency variables</td><td>Formatted register or GUI number</td></tr>
+            <tr><td><code>additionalWrites[]</code></td><td><code>function + functionType</code></td><td><code>$gui</code> plus variables collected from expressions/dependencies</td><td>Raw number written to the additional target</td></tr>
+            <tr><td><code>initialValue.sets[]</code></td><td><code>function + functionType</code></td><td>Variables read from <code>initialValue.from[]</code></td><td>Clean initial value applied to the field</td></tr>
+            <tr><td><code>datasource.function</code></td><td><code>function</code></td><td>Usually an empty list or caller-supplied context</td><td>List items/options consumed by a list or datasource component</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Complete function-hook example</h3>
+        <pre>{
+  "name": "IOUT_OC_WARN_LIMIT",
+  "ioType": "pmbus",
+  "dependencies": [{
+    "on": [
+      { "name": "IOUT_OC_WARN_LIMIT", "ioType": "pmbus", "variable": "x" },
+      { "name": "PROTOCOL_ID", "ioType": "svid", "variable": "protocol" }
+    ],
+    "affects": [
+      {
+        "type": "resolution",
+        "function": "calculate_iout_oc_warn_resolution",
+        "functionType": "local"
+      }
+    ]
+  }]
+}</pre>
+        <p>
+          DRE looks up <code>calculate_iout_oc_warn_resolution</code> in the central function map, invokes the
+          exported implementation with the collected dependency context, and applies the result as the field resolution.
+          The McKinley example is also registered as <code>effective_slow_slew_rate</code> and used for DVID visibility.
+        </p>
+
+        <h3>Registration and implementation</h3>
+        <div class="grid2">
+          <div class="tile">
+            <b>1. Export the product function</b>
+            <p><code>src/config/design-tools/tools/mckinley/functions/*.ts</code></p>
+            <pre>export function scalingThresh(values: DeviceValue[]) {
+  // Read source DeviceValues
+  // Mutate metadata or return a result
+}</pre>
+          </div>
+          <div class="tile">
+            <b>2. Export it from the product index</b>
+            <p><code>tools/mckinley/functions/index.ts</code></p>
+            <pre>export * from './ocp-faults-functions';</pre>
+          </div>
+        </div>
+        <div class="tile">
+          <b>3. Add the symbolic name to the central function map</b>
+          <p><code>src/app/tuning-debugging/fields/field-base-functions.ts</code></p>
+          <pre>functions = {
+  scaling_thresh: mckinley.scalingThresh,
+  effective_slow_slew_rate: rainer.effectiveSlowSlewRate
+};</pre>
+        </div>
+
+        <div class="note warning">
+          <b>Implementation rule:</b> preserve the function contract expected by its JSON consumer.
+          A local dependency function may receive <code>DeviceValue[]</code>, while formatter and variable-expression
+          routes receive a variable record. Returning the wrong shape will be silent or produce invalid UI behavior.
+        </div>
+      </section>
+
+      <section id="responsive-grid" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">08 / Automatic responsive layout</div>
+        <h2>Rows, columns, and dummy fields provide resolution-based reconfiguration</h2>
+        <p class="lead">
+          A tile group uses <code>columns</code> as the logical desktop grid and <code>cols</code>/<code>rows</code>
+          as each field's grid span. DRE adapts the rendered grid count from the window resolution and automatically
+          removes <code>dummy</code> spacer fields when space becomes limited.
+        </p>
+
+        <div class="diagram" role="img" aria-label="Automatic rows and columns reconfiguration flow">
+          <svg viewBox="0 0 1080 620" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrowGrid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10Z" fill="#526077"/>
+              </marker>
+            </defs>
+            <rect width="1080" height="620" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Tile layout reconfiguration</text>
+
+            <rect class="box" x="40" y="90" width="220" height="155" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="122">JSON layout contract</text>
+            <text class="small" x="60" y="150">group.columns = logical grid</text>
+            <text class="small" x="60" y="172">group.autoSize = responsive?</text>
+            <text class="small" x="60" y="194">field.cols = horizontal span</text>
+            <text class="small" x="60" y="216">field.rows = vertical span</text>
+
+            <rect class="box" x="310" y="90" width="220" height="155" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="330" y="122">Angular grid setup</text>
+            <text class="small" x="330" y="150">Missing cols/rows → 1 / 1</text>
+            <text class="small" x="330" y="172">Dummy defaults to hideOnShrink</text>
+            <text class="small" x="330" y="194">Track largest field span</text>
+            <text class="small" x="330" y="216">Create mat-grid-list</text>
+
+            <rect class="box" x="580" y="90" width="220" height="155" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="600" y="122">adjustedColumns()</text>
+            <text class="small" x="600" y="150">Start from configured columns</text>
+            <text class="small" x="600" y="172">Apply fit × window width</text>
+            <text class="small" x="600" y="194">Round, clamp to at least 1</text>
+            <text class="small" x="600" y="216">Never exceed logical columns</text>
+
+            <rect class="box" x="850" y="90" width="190" height="155" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="870" y="122">Span resolver</text>
+            <text class="small" x="870" y="150">colsZero → span 0</text>
+            <text class="small" x="870" y="172">Dummy shrink → span 0</text>
+            <text class="small" x="870" y="194">Restore dummy span later</text>
+            <text class="small" x="870" y="216">Real fields keep their span</text>
+
+            <path d="M260 168H310M530 168H580M800 168H850" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#arrowGrid)"/>
+
+            <rect class="box" x="40" y="300" width="480" height="270" fill="#fff" stroke="#1769aa"/>
+            <text class="label bold" x="60" y="332">Wide resolution - group columns: 5</text>
+            <g stroke="#9fb0c7" stroke-width="1">
+              <rect x="62" y="360" width="82" height="70" rx="6" fill="#dfeafa"/>
+              <rect x="146" y="360" width="82" height="70" rx="6" fill="#eef9f8"/>
+              <rect x="230" y="360" width="82" height="70" rx="6" fill="#dfeafa"/>
+              <rect x="314" y="360" width="82" height="70" rx="6" fill="#eef9f8"/>
+              <rect x="398" y="360" width="82" height="70" rx="6" fill="#dfeafa"/>
+            </g>
+            <text class="label small bold" x="79" y="399">field</text>
+            <text class="label small bold" x="163" y="399">dummy</text>
+            <text class="label small bold" x="247" y="399">field</text>
+            <text class="label small bold" x="331" y="399">field</text>
+            <text class="label small bold" x="415" y="399">field</text>
+            <text class="small" x="62" y="452">Example: 2-col field + 1-col dummy + 2-col field</text>
+            <text class="small" x="62" y="474">The dummy creates the intended visual gap.</text>
+            <text class="small" x="62" y="496">Real controls retain their configured cols/rows.</text>
+            <text class="small" x="62" y="518">This is a 5-column logical sketch, not a CSS-grid viewport.</text>
+
+            <rect class="box" x="560" y="300" width="480" height="270" fill="#fff" stroke="#e67e22"/>
+            <text class="label bold" x="580" y="332">Compact resolution - adjusted columns: 3</text>
+            <g stroke="#9fb0c7" stroke-width="1">
+              <rect x="582" y="360" width="136" height="70" rx="6" fill="#dfeafa"/>
+              <rect x="722" y="360" width="136" height="70" rx="6" fill="#eef9f8"/>
+              <rect x="862" y="360" width="136" height="70" rx="6" fill="#dfeafa"/>
+            </g>
+            <text class="label small bold" x="620" y="399">field</text>
+            <text class="label small bold" x="760" y="399">field</text>
+            <text class="label small bold" x="900" y="399">field</text>
+            <text class="small" x="582" y="452">Dummy colSpan is changed to 0.</text>
+            <text class="small" x="582" y="474">No empty slot remains in the compact grid.</text>
+            <text class="small" x="582" y="496">The original dummy span is cached for restoration.</text>
+            <text class="small" x="582" y="518">Wide mode restores the full logical layout.</text>
+
+            <rect x="290" y="588" width="500" height="24" rx="8" fill="#eaf7f5" stroke="#8acbc7"/>
+            <text class="label small bold" x="310" y="604">Adjust before it renders: dummy may be hidden without creating more DeviceValues.</text>
+          </svg>
+        </div>
+
+        <h3>Real JSON pattern: spacing and responsive hiding</h3>
+        <div class="grid2">
+          <div class="tile">
+            <b>Glacier OSP - dummy as a visual separator</b>
+            <pre>{
+  "columns": 5,
+  "autoSize": true,
+  "fields": [
+    { "type": "spinner",
+      "label": "Threshold Voltage",
+      "cols": 2, "rows": 1 },
+    { "type": "dummy",
+      "ioType": "gui",
+      "cols": 1, "rows": 1 },
+    { "type": "spinner",
+      "label": "OSP Reaction Time",
+      "cols": 2, "rows": 1 }
+  ]
+}</pre>
+          </div>
+          <div class="tile">
+            <b>Langley Fast Transient - dummy plus visibility</b>
+            <pre>{
+  "type": "dummy",
+  "ioType": "gui",
+  "cols": 1,
+  "rows": 1,
+  "dependencies": [{
+    "on": [{
+      "name": "ramp0_ftr_duty_sel_enable",
+      "ioType": "gui",
+      "variable": "v"
+    }],
+    "affects": [{
+      "type": "visibility",
+      "expression": "v == 1"
+    }]
+  }]
+}</pre>
+          </div>
+        </div>
+
+        <h3>Runtime rule sequence</h3>
+        <table>
+          <thead><tr><th>Step</th><th>Code behavior</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>1. Detect tile mode</td><td><code>config.columns !== undefined</code></td><td>Use <code>mat-grid-list</code>; otherwise render fields vertically.</td></tr>
+            <tr><td>2. Normalize spans</td><td>Missing <code>cols</code>/<code>rows</code> receive <code>1</code>.</td><td>Every field participates in a predictable grid.</td></tr>
+            <tr><td>3. Identify dummies</td><td><code>type === 'dummy'</code> and no explicit <code>hideOnShrink</code>.</td><td>Automatically set <code>hideOnShrink = true</code>.</td></tr>
+            <tr><td>4. Measure resolution</td><td><code>autoSize</code> recomputes adjusted columns from the viewport fit function.</td><td>Grid count follows available window size.</td></tr>
+            <tr><td>5. Collapse spacer</td><td>When adjusted columns are lower than configured columns, dummy <code>cols</code> becomes <code>0</code>.</td><td>Blank columns disappear instead of compressing real controls.</td></tr>
+            <tr><td>6. Restore spacer</td><td>When wide enough again, cached <code>hiddenColumns</code> restores dummy span.</td><td>Layout is reversible without reloading JSON.</td></tr>
+            <tr><td>7. Apply conditions</td><td><code>colsZero</code> or device state can force <code>columnSpan = 0</code>.</td><td>Hidden or unsupported fields also leave no unusable slot.</td></tr>
+          </tbody>
+        </table>
+
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">Dummy without business I/O</span>
+            <h4>Spacer</h4>
+            <p>A plain dummy occupies a logical grid cell. It has no meaningful device name and is used to align paired controls or balance titles.</p>
+          </div>
+          <div class="tile">
+            <span class="badge">Dummy with dependencies</span>
+            <h4>Conditional spacer</h4>
+            <p>The dummy can observe GUI or device values and change visibility. It preserves layout in one state and disappears in another.</p>
+          </div>
+        </div>
+
+        <h3>Benefits</h3>
+        <ul class="tight">
+          <li>JSON remains the source of layout proportions; no hard-coded Angular breakpoint branches are needed for each panel.</li>
+          <li>Wide layouts can use asymmetric spans such as <code>2 + 1 spacer + 2</code>.</li>
+          <li>Compact layouts remove empty spacers instead of shrinking labels and controls unnecessarily.</li>
+          <li>Dummy fields avoid creating artificial register-backed values in the ValueStore.</li>
+          <li>Rows and columns support dashboards, tiled status panels, side-by-side comparison, and dense settings grids.</li>
+          <li>Restoring hidden dummies preserves the original JSON when the viewport grows again.</li>
+        </ul>
+
+        <h3>Why dummy fields are better than nested CSS grids</h3>
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">DRE dummy layout</span>
+            <h4>One flat, configuration-owned grid</h4>
+            <p>
+              A dummy participates in the same <code>mat-grid-list</code> as real fields. It has a normal
+              <code>cols</code>/<code>rows</code> span, can be hidden responsively, and is removed from the layout
+              through one shared <code>columnSpan()</code> rule.
+            </p>
+            <ul class="tight">
+              <li>Layout behavior is declared in JSON, not scattered across LESS/CSS classes.</li>
+              <li>The same row/column system applies to real controls and spacers.</li>
+              <li>Whole-row, half-row, aligned labels, and asymmetrical groups remain predictable.</li>
+              <li>The DRE can restore the spacer when the viewport returns to its wide state.</li>
+              <li>Entitlement, operation mode, dependency visibility, and device-state filtering all compose with the same span calculation.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <span class="badge">Nested style grids</span>
+            <h4>Separate layout systems</h4>
+            <p>
+              Implementing the same gap with nested CSS grids requires wrapper markup, custom column/row templates,
+              breakpoint rules, and special handling when real controls are hidden or reconfigured.
+            </p>
+            <ul class="tight">
+              <li>Independent parent and child tracks can no longer share one logical grid.</li>
+              <li>CSS breakpoints duplicate JSON conditions and become harder to keep synchronized.</li>
+              <li>Dynamic field visibility can leave wrapper-generated gaps or misaligned tracks.</li>
+              <li>Each nested grid adds DOM, template, style, and maintenance complexity.</li>
+              <li>Custom component code becomes responsible for behavior that the DRE already centralizes.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="note">
+          <b>Design rule:</b> use a dummy only for geometric intent. It is not a register, input, or state source;
+          nested CSS grids are reserved for genuinely independent component layouts that cannot be described as one
+          DRE tile grid.
+        </div>
+
+        <div class="note warning">
+          <b>Layout caution:</b> <code>autoSize</code> is a viewport calculation, while <code>cols</code>/<code>rows</code>
+          are logical spans. Avoid overloading one field with a very large span because the group also preserves
+          <code>_maxFiledColumns</code>, and the final grid cannot resolve below 1 column.
+        </div>
+      </section>
+
+      <section id="dual-modes" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">09 / Dual rendering modes</div>
+        <h2>Declarative fields and custom Angular panels share the same runtime shell</h2>
+        <div class="diagram" role="img" aria-label="Comparison of declarative and custom DRE rendering">
+          <svg viewBox="0 0 1080 610" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="610" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Panel dispatch: generic renderer vs registered component</text>
+            <rect class="box" x="410" y="80" width="260" height="76" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="430" y="110">Panel document fetched</text>
+            <text class="small" x="430" y="134">panel.component present?</text>
+            <path d="M540 156V210" stroke="#526077" stroke-width="2" marker-end="url(#arrow6)"/>
+            <polygon points="540,195 610,235 540,275 470,235" fill="#fff" stroke="#e67e22" stroke-width="1.6"/>
+            <text class="label bold" x="540" y="240" text-anchor="middle">component?</text>
+
+            <rect class="box" x="60" y="320" width="425" height="240" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="85" y="352">No — generic declarative panel</text>
+            <text class="small bold" x="85" y="382">PanelRendererComponent</text>
+            <text class="small" x="85" y="403">owns panel store, loop, visibility, images, and read/write shell</text>
+            <text class="small bold" x="85" y="430">FieldGroupComponent</text>
+            <text class="small" x="85" y="451">layout plus entitlement / mode / part / connection filtering</text>
+            <text class="small bold" x="85" y="478">FieldChooserDirective</text>
+            <text class="small" x="85" y="499">spinner, boolean, dropdown, display, mask, text, image, status...</text>
+            <text class="small bold" x="85" y="526">FieldBaseDirective</text>
+            <text class="small" x="85" y="547">device value, formatting, dependency, validation, width behavior</text>
+
+            <rect class="box" x="595" y="320" width="425" height="240" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="620" y="352">Yes — custom component panel</text>
+            <text class="small bold" x="620" y="382">DesignToolsRendererComponent</text>
+            <text class="small" x="620" y="403">looks up name in static Map&lt;string, ComponentType&gt;</text>
+            <text class="small bold" x="620" y="430">ComponentFactoryResolver</text>
+            <text class="small" x="620" y="451">creates a real Angular component in a ViewContainerRef</text>
+            <text class="small bold" x="620" y="478">PanelConfig injection</text>
+            <text class="small" x="620" y="499">sets panelConfig on ComponentDREPanel descendants</text>
+            <text class="small bold" x="620" y="526">Specialized template + logic</text>
+            <text class="small" x="620" y="547">may still use ValueStore, and may override read/write callbacks</text>
+
+            <path d="M470 235H275V320" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#arrow6)"/>
+            <path d="M610 235H805V320" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#arrow6)"/>
+            <text class="small bold" x="350" y="250">no</text><text class="small bold" x="645" y="250">yes</text>
+          </svg>
+        </div>
+        <table>
+          <thead><tr><th>Use case</th><th>Preferred mode</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Standard spinners/dropdowns/status with device I/O</td><td>Declarative</td><td>Fast, schema-like, reusable, data-driven, lower code cost</td></tr>
+            <tr><td>Rich charts, direct manipulation, custom topology, complex multi-step behavior</td><td>Custom component</td><td>Full Angular template and domain-specific logic</td></tr>
+            <tr><td>Mostly standard fields plus small domain behavior</td><td>Declarative with dependencies/local function</td><td>Preserves JSON composition and limits custom TypeScript</td></tr>
+            <tr><td>Reusable custom wrapper that still consumes JSON groups</td><td>ComponentDREPanel</td><td>Provides entitlement/part filtering and field lookup helpers</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="popout-window" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">09B / Pop-out window architecture</div>
+        <h2>The pop-out is DOM reuse, not a second application or a second control set</h2>
+        <p class="lead">
+          McKinley implements pop-out panels by creating a blank browser window and moving the existing Angular panel
+          DOM into it. The component instance, subscriptions, ValueStore, read/write state, and USB/device adapters are
+          not recreated. Both windows therefore continue to operate on the same application object.
+        </p>
+
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">Reused</span>
+            <h4>Existing Web components</h4>
+            <ul class="tight">
+              <li>The already instantiated panel and field components are moved as one DOM subtree.</li>
+              <li>Angular change detection, RxJS subscriptions, device values, and dirty state remain live.</li>
+              <li>Application CSS, style tags, external stylesheets, and fonts are copied into the new document.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <span class="badge">Avoided</span>
+            <h4>No synchronized duplicate control layer</h4>
+            <ul class="tight">
+              <li>There is no second panel, field list, chart instance, or USB reader to initialize.</li>
+              <li>There is no value-copy protocol to reconcile main and pop-out windows.</li>
+              <li>The pop-out cannot drift from the main window because it hosts the original control instance.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="diagram" role="img" aria-label="Pop-out window DOM reuse architecture">
+          <svg viewBox="0 0 1080 620" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="popArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="620" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Pop-out lifecycle: move the original component, do not construct a duplicate</text>
+
+            <rect class="box" x="35" y="80" width="300" height="210" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="55" y="112">Main application window</text>
+            <rect class="box" x="60" y="135" width="250" height="42" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="161">ifx-content-panel / custom panel</text>
+            <rect class="box" x="60" y="188" width="250" height="42" fill="#fff" stroke="#91b7d8"/>
+            <text class="label bold" x="78" y="214">fields, chart, table, or controls</text>
+            <rect class="box" x="60" y="241" width="250" height="32" fill="#eef9f8" stroke="#7bc7c4"/>
+            <text class="small bold" x="78" y="262">shared Angular instance + subscriptions</text>
+
+            <rect class="box" x="390" y="80" width="300" height="210" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="410" y="112">ifx-window shared wrapper</text>
+            <rect class="box" x="415" y="135" width="250" height="42" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="433" y="161">1. detect launch icon event</text>
+            <rect class="box" x="415" y="188" width="250" height="42" fill="#fff" stroke="#efb77e"/>
+            <text class="label bold" x="433" y="214">2. window.open('about:blank')</text>
+            <rect class="box" x="415" y="241" width="250" height="32" fill="#fff" stroke="#efb77e"/>
+            <text class="small bold" x="433" y="262">3. copy styles and move DOM</text>
+
+            <rect class="box" x="745" y="80" width="300" height="210" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="765" y="112">Pop-out browser window</text>
+            <rect class="box" x="770" y="135" width="250" height="42" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="788" y="161">same innerWrapper DOM subtree</text>
+            <rect class="box" x="770" y="188" width="250" height="42" fill="#fff" stroke="#b89bdf"/>
+            <text class="label bold" x="788" y="214">same component instance</text>
+            <rect class="box" x="770" y="241" width="250" height="32" fill="#eef9f8" stroke="#7bc7c4"/>
+            <text class="small bold" x="788" y="262">same ValueStore and device I/O</text>
+
+            <path d="M335 185H390" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#popArrow)"/>
+            <path d="M690 185H745" stroke="#526077" stroke-width="2.5" fill="none" marker-end="url(#popArrow)"/>
+            <text class="small bold" x="350" y="172">move</text>
+            <text class="small bold" x="700" y="172">host</text>
+
+            <rect class="box" x="35" y="330" width="1010" height="250" fill="#fff" stroke="#d8deea"/>
+            <text class="label bold" x="55" y="362">Event and lifecycle bridge</text>
+
+            <rect class="box" x="60" y="390" width="225" height="55" fill="#fff4e8" stroke="#e67e22"/>
+            <text class="label bold" x="78" y="414">Launch / close toggle</text>
+            <text class="small" x="78" y="432">panel emits isNewWindowChanged</text>
+            <rect class="box" x="325" y="390" width="225" height="55" fill="#eef9f8" stroke="#00a6a6"/>
+            <text class="label bold" x="343" y="414">Window event forwarding</text>
+            <text class="small" x="343" y="432">mouse, touch, focus, keyboard</text>
+            <rect class="box" x="590" y="390" width="205" height="55" fill="#f4effc" stroke="#6f42c1"/>
+            <text class="label bold" x="608" y="414">Window unload</text>
+            <text class="small" x="608" y="432">append DOM back to main host</text>
+            <rect class="box" x="835" y="390" width="185" height="55" fill="#eaf3fb" stroke="#1769aa"/>
+            <text class="label bold" x="853" y="414">Closed signal</text>
+            <text class="small" x="853" y="432">panel resets launch state</text>
+
+            <path d="M285 417H325" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#popArrow)"/>
+            <path d="M550 417H590" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#popArrow)"/>
+            <path d="M795 417H835" stroke="#526077" stroke-width="2" fill="none" marker-end="url(#popArrow)"/>
+
+            <rect x="60" y="480" width="960" height="62" rx="10" fill="#effafa" stroke="#7bc7c4"/>
+            <text class="label bold" x="78" y="506">Critical USB/integration property</text>
+            <text class="small" x="78" y="528">
+              The pop-out does not open another device session. It receives the same live component and service state
+              that remains in the main application's one JavaScript runtime.
+            </text>
+          </svg>
+        </div>
+
+        <h3>Minimal implementation in an existing page</h3>
+        <div class="grid2">
+          <div>
+            <pre><code>&lt;ifx-window #pop (closed)="cp.windowClosed()"&gt;
+  &lt;ifx-content-panel
+    #cp
+    panelTitle="Telemetry"
+    (isNewWindowChanged)="
+      pop.setNewWindowChanged($event)"&gt;
+    &lt;!-- existing page markup --&gt;
+  &lt;/ifx-content-panel&gt;
+&lt;/ifx-window&gt;</code></pre>
+          </div>
+          <div class="tile">
+            <span class="badge">Template additions</span>
+            <ul class="tight">
+              <li><code>&lt;ifx-window #pop...&gt;</code> becomes the movable wrapper.</li>
+              <li>Add a component reference such as <code>#cp</code> to the panel.</li>
+              <li>Forward the launch toggle to <code>pop.setNewWindowChanged()</code>.</li>
+              <li>Forward close to <code>cp.windowClosed()</code> so the launch icon resets.</li>
+              <li>Keep the existing markup unchanged inside the panel.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Why this scales across pages:</b> for declarative panels, shared components such as
+          <code>ifx-read-write-content-panel</code> already wrap their content in <code>ifx-window</code>.
+          Custom pages add the same small wrapper around their existing <code>ifx-content-panel</code> markup.
+          The page itself does not implement a pop-out data model.
+        </div>
+
+        <h3>Detailed event flow</h3>
+        <table>
+          <thead><tr><th>Step</th><th>Component action</th><th>Result</th></tr></thead>
+          <tbody>
+            <tr><td>1. Launch</td><td><code>ifx-content-panel.openWindow()</code> toggles <code>newWindow</code> and emits <code>isNewWindowChanged</code>.</td><td><code>ifx-window</code> receives the boolean through <code>setNewWindowChanged()</code>.</td></tr>
+            <tr><td>2. Create host</td><td><code>window.open('about:blank', '', features)</code> creates a sized browser window.</td><td>The host starts empty but receives the application's styles and fonts.</td></tr>
+            <tr><td>3. Move DOM</td><td><code>renderer2.appendChild(popout.document.body, innerWrapper.nativeElement)</code> relocates the existing DOM node.</td><td>The panel disappears from the main layout and appears in the pop-out.</td></tr>
+            <tr><td>4. Synchronize events</td><td>The wrapper forwards mouse, touch, focus, and keyboard events to the opener window.</td><td>Application-level listeners continue to observe user input.</td></tr>
+            <tr><td>5. Close/unload</td><td>The pop-out unload listener calls <code>append()</code> to move <code>innerWrapper</code> back.</td><td>The original DOM and component instance are restored in the main window.</td></tr>
+            <tr><td>6. Reset UI</td><td><code>ifx-window.closed</code> calls <code>cp.windowClosed()</code>.</td><td>The panel's launch state and icon return to normal.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Benefits and trade-offs</h3>
+        <div class="grid2">
+          <div class="tile">
+            <h4>Benefits</h4>
+            <ul class="tight">
+              <li><b>Immediate consistency:</b> no main/pop-out state reconciliation.</li>
+              <li><b>Low implementation cost:</b> existing templates need only a wrapper and event bindings.</li>
+              <li><b>Full component reuse:</b> custom charts, tables, images, and fields work unchanged.</li>
+              <li><b>USB safety:</b> only one application-owned device/service path remains active.</li>
+              <li><b>Lifecycle reuse:</b> subscriptions, read/write logic, and cleanup stay in one component instance.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <h4>Constraints to maintain</h4>
+            <ul class="tight">
+              <li><code>isNoPop</code> must disable a pop-out where the host has unsuitable layout or lifecycle behavior.</li>
+              <li>Closing or unloading must restore the DOM before the Angular host is destroyed.</li>
+              <li>Popup-blocker policy may prevent <code>window.open()</code>; the application requires a user-initiated launch.</li>
+              <li>Styles added after launch are observed and copied by <code>MutationObserver</code>.</li>
+              <li>One window owns the DOM, so moving it is preferable to duplicating component state.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="embedded-grafana" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">09C / Embedded Grafana architecture</div>
+        <h2>Grafana runs inside the desktop distribution, while the desktop remains the single telemetry source</h2>
+        <p class="lead">
+          XDP Designer embeds Grafana as a local visualization service rather than adding a separate application,
+          installer, or device integration. Electron starts Grafana and its Infinity datasource plugin, the Angular
+          application feeds telemetry through a local HTTP endpoint, and Grafana is displayed through an iframe.
+          Existing Grafana dashboards, panels, queries, units, and CSV transformations can therefore be configured
+          without changing the USB stack or building duplicate controls.
+        </p>
+
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">One desktop package</span>
+            <h4>Distributed components</h4>
+            <ul class="tight">
+              <li>Electron host and native USB/driver bridge.</li>
+              <li>Built Angular application and existing McKinley Web components.</li>
+              <li>Grafana server binary, configuration, dashboards, and frontend assets.</li>
+              <li>Infinity datasource plugin and its local executable.</li>
+              <li>Extra firmware/help/resources required by the application.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <span class="badge">User-configurable telemetry</span>
+            <h4>Grafana owns presentation</h4>
+            <ul class="tight">
+              <li>Users or maintainers can select or edit dashboard panels.</li>
+              <li>Charts consume labeled CSV fields from a single local data endpoint.</li>
+              <li>Refresh, units, thresholds, transformations, and legends remain Grafana configuration.</li>
+              <li>Silicon-specific dashboard URLs allow the product experience to change by selected device.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="diagram" role="img" aria-label="Desktop application and embedded Grafana package architecture">
+          <h3 style="margin:0 0 14px">One distribution package: desktop shell, telemetry collection, local Grafana, and dashboards</h3>
+          <div class="package-flow">
+            <div class="package-column desktop">
+              <h4>1. Packaged desktop</h4>
+              <div class="package-item"><b>Electron host</b><small>BrowserWindow, IPC, and file/runtime APIs</small></div>
+              <div class="package-item"><b>Angular application</b><small>DRE pages and Grafana Angular component</small></div>
+              <div class="package-item"><b>USB / device bridge</b><small>DriverHost; one USB owner and device session</small></div>
+              <div class="package-item"><b>Bundled resources</b><small>dist/mckinley, Grafana, plugin, help, firmware, and assets</small></div>
+            </div>
+            <div class="package-column telemetry">
+              <h4>2. Telemetry collection</h4>
+              <div class="package-item"><b>DeviceTelemetryService</b><small>Reads device fields and loop fields</small></div>
+              <div class="package-item"><b>Grafana component</b><small>Converts live values to timestamped CSV rows</small></div>
+              <div class="package-item"><b>Electron IPC</b><small>Starts/stops collection and sends the latest payload</small></div>
+              <div class="package-item"><b>Local HTTP endpoint</b><small>localhost:9696 serves the current CSV response</small></div>
+            </div>
+            <div class="package-column grafana">
+              <h4>3. Local Grafana runtime</h4>
+              <div class="package-item"><b>Grafana server</b><small>Runs locally on port 3003 using bundled custom.ini</small></div>
+              <div class="package-item"><b>Infinity datasource</b><small>Polls localhost:9696 and parses labeled CSV series</small></div>
+              <div class="package-item"><b>Dashboards</b><small>Mckinley, Langley, Shasta, and Soteria views</small></div>
+              <div class="package-item"><b>Visualization</b><small>Panels, transformations, thresholds, units, and legend</small></div>
+            </div>
+            <div class="package-column view">
+              <h4>4. Angular embedded view</h4>
+              <div class="package-item"><b>iframe</b><small>100% width; 940 px height</small></div>
+              <div class="package-item"><b>Kiosk dashboard</b><small>Silicon-specific URL with Grafana UI hidden</small></div>
+              <div class="package-item"><b>Reset action</b><small>Reloads the configured dashboard URL</small></div>
+              <div class="package-item"><b>User view</b><small>Live telemetry without a separate UI or USB implementation</small></div>
+            </div>
+          </div>
+        </div>
+
+        <h3>How telemetry reaches Grafana</h3>
+        <div class="diagram" role="img" aria-label="Grafana telemetry data flow sequence">
+          <svg viewBox="0 0 1080 430" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="grafanaSeqArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="430" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Live data sequence and boundaries</text>
+            <g class="label bold" text-anchor="middle">
+              <text x="120" y="78">USB / device</text>
+              <text x="300" y="78">Telemetry service</text>
+              <text x="480" y="78">Grafana component</text>
+              <text x="690" y="78">Electron local server</text>
+              <text x="900" y="78">Grafana / iframe</text>
+            </g>
+            <g stroke="#9fb0c7" stroke-width="2" stroke-dasharray="5 6">
+              <line x1="120" y1="90" x2="120" y2="390"/>
+              <line x1="300" y1="90" x2="300" y2="390"/>
+              <line x1="480" y1="90" x2="480" y2="390"/>
+              <line x1="690" y1="90" x2="690" y2="390"/>
+              <line x1="900" y1="90" x2="900" y2="390"/>
+            </g>
+            <g class="label small">
+              <text x="130" y="125">1. DeviceValue / telemetry polling reads a value</text>
+              <text x="310" y="165">2. Results contain device fields and loop fields</text>
+              <text x="490" y="205">3. Component builds a timestamped CSV row</text>
+              <text x="490" y="245">4. Header changes restart the column layout</text>
+              <text x="490" y="285">5. Latest bounded buffer is sent over IPC</text>
+              <text x="700" y="325">6. HTTP server exposes the current payload at :9696</text>
+              <text x="700" y="365">7. Infinity datasource refreshes every Grafana interval</text>
+            </g>
+            <g fill="none" stroke="#526077" stroke-width="2" marker-end="url(#grafanaSeqArrow)">
+              <path d="M120 135H300"/>
+              <path d="M300 175H480"/>
+              <path d="M480 215H480"/>
+              <path d="M480 255H480"/>
+              <path d="M480 295H690"/>
+              <path d="M690 335H900"/>
+              <path d="M900 375H690" stroke-dasharray="7 5"/>
+            </g>
+          </svg>
+        </div>
+
+        <h3>From packaging to the running desktop view</h3>
+        <table>
+          <thead><tr><th>Stage</th><th>Implementation</th><th>Architectural result</th></tr></thead>
+          <tbody>
+            <tr><td>Build/package</td><td><code>electron-packager</code> includes <code>./grafana</code> as an extra resource and moves it beside the packaged application.</td><td>Angular, Electron, Grafana, and plugins ship together rather than relying on a separate installation.</td></tr>
+            <tr><td>Start</td><td>Electron launches <code>grafana.exe server</code> on <code>localhost:3003</code>; on first use it extracts <code>grafana.rar</code>.</td><td>The local visualization server becomes part of the desktop runtime lifecycle.</td></tr>
+            <tr><td>Collect</td><td><code>GrafanaComponent</code> subscribes to <code>DeviceTelemetryService</code>, creates CSV rows, and sends them through <code>gather-results</code> IPC.</td><td>USB polling stays owned by the existing desktop/device architecture.</td></tr>
+            <tr><td>Serve</td><td>Electron's HTTP server on <code>9696</code> returns the latest payload while collection is active.</td><td>Grafana reads a stable local endpoint instead of gaining direct USB access.</td></tr>
+            <tr><td>Visualize</td><td>Infinity datasource queries <code>http://localhost:9696</code>, and Grafana panels parse and transform the CSV.</td><td>Presentation logic and chart configuration remain in Grafana.</td></tr>
+            <tr><td>Embed</td><td>The Angular <code>iframe</code> loads a silicon-specific dashboard URL with kiosk mode and a 2-second refresh.</td><td>Users see Grafana in the normal DRE page with no separate browser or window.</td></tr>
+          </tbody>
+        </table>
+
+        <h3>Benefits of the integrated Grafana approach</h3>
+        <div class="grid2">
+          <div class="tile">
+            <h4>Packaging benefits</h4>
+            <ul class="tight">
+              <li><b>Single distribution:</b> Grafana binaries, plugin, and dashboards travel with the desktop package.</li>
+              <li><b>No external Grafana install:</b> users do not deploy or maintain a separate server.</li>
+              <li><b>Deterministic integration:</b> fixed local ports and bundled dashboards give a known out-of-box experience.</li>
+              <li><b>Offline/local operation:</b> telemetry remains on the user's machine and localhost service boundary.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <h4>Telemetry benefits</h4>
+            <ul class="tight">
+              <li><b>Dashboard configurability:</b> maintainers can modify panels and visualizations independently of USB code.</li>
+              <li><b>Multiple visualizations:</b> the same live data can feed graphs, tables, gauges, thresholds, and custom products.</li>
+              <li><b>Silicon selection:</b> the component switches dashboard URLs for Mckinley, Langley, Shasta, or Soteria use cases.</li>
+              <li><b>Two-level reuse:</b> Grafana handles presentation while Angular/DRE continues to own device selection and field semantics.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Important integration boundary:</b> Grafana never connects directly to USB or bypasses DRE state.
+          USB data is first selected and normalized by the Angular telemetry service and DeviceValue/ValueStore model,
+          converted to CSV, transported by Electron IPC, and only then exposed to Grafana by the local HTTP endpoint.
+        </div>
+      </section>
+
+      <section id="filtering" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">10 / Eligibility and filtering</div>
+        <h2>Visibility is evaluated at multiple scopes</h2>
+        <div class="diagram" role="img" aria-label="DRE hierarchical eligibility filters">
+          <svg viewBox="0 0 1080 530" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="arrow7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#526077"/></marker></defs>
+            <rect width="1080" height="530" rx="18" fill="#fbfcff"/>
+            <text class="label title" x="35" y="40">Eligibility pipeline - filters accumulate from catalog to control</text>
+            <g class="label small bold">
+              <text x="48" y="90">Catalog layer</text><text x="286" y="90">Panel layer</text><text x="522" y="90">Group layer</text><text x="756" y="90">Field layer</text>
+            </g>
+            <g>
+              <rect class="box" x="40" y="110" width="205" height="320" fill="#eaf3fb" stroke="#1769aa"/>
+              <text class="small" x="57" y="142">• selected silicon</text><text class="small" x="57" y="166">• silicon revision</text>
+              <text class="small" x="57" y="190">• product family</text><text class="small" x="57" y="214">• product type</text>
+              <text class="small" x="57" y="238">• operation mode</text><text class="small" x="57" y="262">• entitlement</text>
+              <text class="small" x="57" y="286">• part number</text><text class="small" x="57" y="310">• online/offline state</text>
+              <text class="small" x="57" y="334">• topology</text><text class="small" x="57" y="358">• register conditions</text>
+              <text class="small" x="57" y="382">• current loop's register slice</text>
+
+              <rect class="box" x="278" y="110" width="205" height="320" fill="#eef9f8" stroke="#00a6a6"/>
+              <text class="small" x="295" y="142">• operatingModes</text><text class="small" x="295" y="166">• entitlement</text>
+              <text class="small" x="295" y="190">• partNumbers</text><text class="small" x="295" y="214">• protocol IDs</text>
+              <text class="small" x="295" y="238">• panel visible expression</text><text class="small" x="295" y="262">• hideLoop</text>
+              <text class="small" x="295" y="286">• hidden state</text>
+              <text class="small" x="295" y="310">• subpanel role</text>
+
+              <rect class="box" x="514" y="110" width="205" height="320" fill="#f4effc" stroke="#6f42c1"/>
+              <text class="small" x="531" y="142">• entitlement</text><text class="small" x="531" y="166">• part numbers</text>
+              <text class="small" x="531" y="190">• device state</text><text class="small" x="531" y="214">• visible expression</text>
+              <text class="small" x="531" y="238">• operation mode</text><text class="small" x="531" y="262">• grid columns</text>
+              <text class="small" x="531" y="286">• responsive tile spans</text>
+
+              <rect class="box" x="748" y="110" width="292" height="320" fill="#fff4e8" stroke="#e67e22"/>
+              <text class="small" x="765" y="142">• entitlement</text><text class="small" x="765" y="166">• operation mode</text>
+              <text class="small" x="765" y="190">• part number</text><text class="small" x="765" y="214">• connection state</text>
+              <text class="small" x="765" y="238">• dependency visibility</text><text class="small" x="765" y="262">• disableWhen / bounds</text>
+              <text class="small" x="765" y="286">• readOnly</text><text class="small" x="765" y="310">• isPeripheral source</text>
+              <text class="small" x="765" y="334">• custom image/field behavior</text>
+            </g>
+            <path d="M245 270H278M483 270H514M719 270H748" stroke="#526077" stroke-width="2.3" fill="none" marker-end="url(#arrow7)"/>
+            <rect x="300" y="455" width="480" height="60" rx="9" fill="#eaf7f5" stroke="#8acbc7"/>
+            <text class="label small bold" x="320" y="480">A surviving field is not merely present in JSON.</text>
+            <text class="label small bold" x="320" y="500">It passed every active catalog, panel, group, and field scope.</text>
+          </svg>
+        </div>
+        <p>
+          Product eligibility is primarily implemented by <code>DesignToolsService.filterTools</code>. Panel, group,
+          and field filtering continues through section logic, Angular pipes, <code>PanelRendererComponent</code>,
+          <code>FieldGroupComponent</code>, and reactive visibility expressions.
+        </p>
+      </section>
+
+      <section id="examples" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">11 / Concrete examples</div>
+        <h2>How real McKinley JSON maps into the architecture</h2>
+
+        <h3>A. Product manifest to panel file</h3>
+        <pre>{
+  "groups": [{
+    "name": "Fault and Protection",
+    "tools": [{
+      "name": "Output Voltage Fault Protection",
+      "sections": [{
+        "name": "OVP Fault",
+        "json": "mckinley/ovp-fault.json"
+      }]
+    }]
+  }]
+}</pre>
+        <p>
+          This manifest entry is interpreted as navigation and eligibility metadata. Selecting the section causes
+          <code>DesignToolsSectionComponent</code> to fetch the referenced panel file.
+        </p>
+
+        <h3>B. Generic declarative field with a reactive range</h3>
+        <pre>{
+  "type": "spinner",
+  "label": "Fixed OV Warn Threshold",
+  "name": "VOUT_OV_WARN_LIMIT",
+  "ioType": "pmbus",
+  "dependencies": [{
+    "on": [{
+      "name": "VOUT_OV_FAULT_LIMIT",
+      "ioType": "pmbus",
+      "variable": "x"
+    }],
+    "affects": [{
+      "type": "range_upper",
+      "expression": "x"
+    }]
+  }]
+}</pre>
+        <p>
+          The chooser instantiates <code>SpinnerFieldComponent</code>. Its base requests a PMBus adapter. The dependent
+          OVP threshold is also tracked in the same store. If that threshold changes, the warn threshold's dynamic
+          maximum becomes <code>x</code>, which the spinner enforces during input.
+        </p>
+
+        <h3>C. Multiple protocols represented in one file</h3>
+        <p>
+          <code>mckinley/dvid-settings.json</code> contains panels for SVID, PMBus, SVI3, and all-mode additional
+          controls. Its fields demonstrate plain device-backed controls, bit width slices, computed GUI/design values,
+          custom functions, and dependencies without requiring separate component classes.
+        </p>
+
+        <h3>D. Custom delegated panel</h3>
+        <pre>{
+  "panels": [{
+    "title": "Dynamic Phase Control",
+    "component": "DynamicPhaseControlComponent"
+  }]
+}</pre>
+        <p>
+          This panel intentionally carries almost no field metadata. The registry resolves the named TypeScript class,
+          which builds a purpose-specific interactive phase chart. It still uses a ValueStore and the
+          <code>ReadWriteContentPanelComponent</code>, but supplies custom read and write functions for its richer
+          interaction model.
+        </p>
+      </section>
+
+      <section id="extension" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">12 / Extension guide</div>
+        <h2>Choose the narrowest extension point that satisfies the feature</h2>
+        <table>
+          <thead><tr><th>Change</th><th>Required work</th><th>Critical verification</th></tr></thead>
+          <tbody>
+            <tr><td>Add a standard field to an existing panel</td><td>Add a <code>FieldConfig</code> JSON object; name, ioType, type, options, width, and behavior as needed.</td><td>Field appears for intended mode/part/entitlement; read, edit, write, and dirty state are correct.</td></tr>
+            <tr><td>Add a new panel</td><td>Create panel JSON, reference it from a section, and provide a valid <code>id</code> for its ValueStore.</td><td>Product filtering selects the section; protocol and mode branches render the expected panel.</td></tr>
+            <tr><td>Add a computed behavior</td><td>Prefer Math.js expression or a local function. Register product functions through the relevant <code>functions/index.ts</code> and field function registry.</td><td>Function handles every loop and input state; no oscillation or duplicate side effects.</td></tr>
+            <tr><td>Add a field control type</td><td>Create Angular field component, update <code>componentMap</code>, update <code>FieldType</code>, and update field schema.</td><td>Generic field lifecycle, dependencies, visibility, formatting, and cleanup are preserved.</td></tr>
+            <tr><td>Add an I/O domain</td><td>Add an IOType, schema enum, DeviceValue subclass, and factory case.</td><td>Read/write metadata, loop strategy, dirty state, and errors are implemented for all operations.</td></tr>
+            <tr><td>Add a custom tool</td><td>Implement Angular component, register the class in <code>designToolsMap</code>, put its name in the JSON panel.</td><td>Panel receives config/dataSource, cleanup is correct, and read/write events do not duplicate shell behavior.</td></tr>
+            <tr><td>Add a product family</td><td>Create a product manifest; use <code>basedOn</code> only for a deliberate one-level overlay.</td><td>Inheritance result, filtering, missing sections, and operation-mode behavior are checked.</td></tr>
+          </tbody>
+        </table>
+        <div class="note">
+          <b>Recommended default:</b> stay declarative unless the UI requires domain-specific geometry, animation, direct
+          manipulation, charts, cross-field transactional behavior, or an interaction model that cannot be expressed
+          cleanly with fields and dependencies.
+        </div>
+      </section>
+
+      <section id="quality" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">13 / Quality, invariants, and known constraints</div>
+        <h2>Things the DRE relies on</h2>
+        <div class="grid2">
+          <div class="tile">
+            <h4>Required invariants</h4>
+            <ul class="tight">
+              <li>A store's panel ID must identify the intended shared state lifetime.</li>
+              <li>Field names and ioTypes must match a real catalog/command entry.</li>
+              <li>All loop-dependent names and widths must resolve for the selected device.</li>
+              <li>Custom component names must exist in <code>designToolsMap</code>.</li>
+              <li>Read and write formatting must be true inverses for editable fields.</li>
+              <li>Reactive expressions should converge, not oscillate.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <h4>Implementation-sensitive details</h4>
+            <ul class="tight">
+              <li><code>basedOn</code> uses one-level object spread; child arrays replace parent arrays.</li>
+              <li>Filtering mutates tool section arrays; configurations should be treated as runtime catalog objects.</li>
+              <li>Store deduplication is by panel ID and some cross-store width state is reconciled by field name.</li>
+              <li>Schema and TypeScript models are broader in some areas than rendered component support.</li>
+              <li>Math expressions and named functions are configuration execution points and need review.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="critical note">
+          <b>Validation note:</b> <code>bin/validate-json-against-schema.ts</code> in this workspace currently validates
+          device-catalog JSON, not the DRE panel/config schema tree. JSON editor validation via <code>$schema</code> is
+          useful, but a dedicated DRE JSON validation step would strengthen CI coverage.
+        </div>
+        <h3>Recommended validation matrix for DRE changes</h3>
+        <ol>
+          <li>Validate all referenced JSON against <code>designTools.schema.json</code>, <code>config.schema.json</code>, and their referenced schemas.</li>
+          <li>Verify every <code>json</code> section target exists and every custom component name resolves.</li>
+          <li>Render for each supported silicon, revision, operation mode, entitlement, and online/offline state.</li>
+          <li>Exercise loop switching, bit-width slices, dirty-state transitions, global read/write, and disconnect/reconnect.</li>
+          <li>Test format forward/reverse round trips and all dependency action types.</li>
+          <li>Check that custom controls release subscriptions and stores without duplicate read/write listeners.</li>
+        </ol>
+      </section>
+
+      <section id="source-map" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">14 / Implementation map</div>
+        <h2>Primary source files to follow the execution path</h2>
+        <table class="source-map">
+          <thead><tr><th>Layer</th><th>Source path</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td>Product catalog</td><td><code>src/app/tuning-debugging/design-tools.service.ts</code></td><td>Load manifests, merge basedOn, filter tools, maintain selected tools and loops.</td></tr>
+            <tr><td>Host / section</td><td><code>design-tools-host/*</code>, <code>design-tools-section/*</code></td><td>Render selected sections, fetch panel JSON, protocol gating, instantiate panel branch.</td></tr>
+            <tr><td>Generic panel</td><td><code>panel-renderer/*</code></td><td>Panel visibility, store lifetime, groups, images, standard read/write shell.</td></tr>
+            <tr><td>Custom panel</td><td><code>design-tools-renderer/design-tools-renderer.component.ts</code></td><td>Static component registry and factory creation.</td></tr>
+            <tr><td>Fields</td><td><code>fields/field-chooser.directive.ts</code>, <code>field-base.directive.ts</code></td><td>Control selection, value binding, format, dependencies, validation, additional writes.</td></tr>
+            <tr><td>Groups</td><td><code>fields/field-group/*</code></td><td>Responsive layout and group/field eligibility filters.</td></tr>
+            <tr><td>State</td><td><code>shared/framework/value-store/*</code></td><td>Store, dirty state, DeviceValue subclasses, loop semantics, read/write orchestration.</td></tr>
+            <tr><td>Contract</td><td><code>shared/framework/config.interface.ts</code></td><td>Runtime TypeScript interfaces and enums.</td></tr>
+            <tr><td>Schemas</td><td><code>config/design-tools/tools/schema/*.json</code></td><td>Editor/validation contract for design tool, panel, group, field, dependency.</td></tr>
+            <tr><td>Behavior functions</td><td><code>fields/field-base-functions.ts</code> and <code>tools/*/functions/*</code></td><td>Named local functions, Math.js extensions, product-specific transformations.</td></tr>
+            <tr><td>Read/write UX</td><td><code>shared/read-write-content-panel/*</code></td><td>Buttons, busy state, dirty indicator, global readAll/writeAll subscriptions.</td></tr>
+            <tr><td>Pop-out hosting</td><td><code>shared/panel-window.component.ts</code>, <code>collapse-panel.component.*</code>, <code>content-panel.component.*</code></td><td>Moves the live Angular DOM into a browser window, copies styles/fonts, forwards input events, and restores the DOM on close.</td></tr>
+            <tr><td>Grafana embedding</td><td><code>design-tools/telemetry/grafana.component.ts</code>, <code>grafana.component.html</code>, <code>electron/main.ts</code>, <code>bin/bundle.ts</code></td><td>Packages Grafana, starts local Grafana and plugin processes, bridges telemetry CSV through IPC/HTTP, and embeds the dashboard in an iframe.</td></tr>
+            <tr><td>Examples</td><td><code>config/design-tools/design-tools.mckinley.json</code>, <code>tools/mckinley/*.json</code></td><td>Product catalog and representative declarative/custom panel definitions.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="eyebrow" style="color:var(--cyan)">Conclusion</div>
+        <h2>One engine, two rendering strategies, one device-value model</h2>
+        <p class="lead">
+          DRE's central architectural value is that UI definitions, UI behavior, and device access are separated.
+          JSON decides what should exist and how values relate; Angular decides how controls render; ValueStore decides
+          lifecycle and dirty state; DeviceValue adapters decide how data reaches the selected device. The two rendering
+          strategies allow the system to remain largely declarative while retaining an escape hatch for specialized UIs.
+        </p>
+      </section>
+
+      <section id="controller-refactor" class="card">
+        <div class="eyebrow" style="color:var(--cyan)">Digital-Controller Configuration GUI Refactor</div>
+        <h2>From one monolithic desktop-style application to reusable libraries</h2>
+        <p class="lead">
+          Led the refactoring of a standalone RxJS/Angular application used to configure and communicate with
+          digital controllers. The work separated UI, communication, and feature logic, improved UX, and delivered
+          a modular code base that could be reused across applications.
+        </p>
+
+        <div class="kpis">
+          <div class="kpi"><b>2022</b><span>Refactor began</span></div>
+          <div class="kpi"><b>Technical lead</b><span>Architecture and delivery</span></div>
+          <div class="kpi"><b>Angular</b><span>Standalone application base</span></div>
+          <div class="kpi"><b>RxJS</b><span>Reactive application state</span></div>
+        </div>
+
+        <div class="grid2">
+          <div class="tile">
+            <span class="badge">The challenge</span>
+            <h4>Monolithic application</h4>
+            <ul class="tight">
+              <li>UI, communication, and controller logic were coupled in one evolving code base.</li>
+              <li>Teams faced higher change cost for UX improvements and device-specific features.</li>
+              <li>The application needed a faster, more responsive, reusable structure.</li>
+              <li>Product and design stakeholders required close collaboration throughout delivery.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <span class="badge">The approach</span>
+            <h4>Modular application model</h4>
+            <ul class="tight">
+              <li>Led the technical team and defined reusable library boundaries.</li>
+              <li>Separated the application shell, UI components, communication, and feature modules.</li>
+              <li>Replaced tightly coupled presentation behavior with Angular components and reactive bindings.</li>
+              <li>Used the modular architecture as the foundation for dynamic, JSON-driven GUI capabilities.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Before-and-after architecture</h3>
+        <div class="diagram" role="img" aria-label="Digital-controller GUI refactor before and after architecture">
+          <div class="package-flow refactor-flow">
+            <div class="package-column desktop" style="border-color:#7d8998;background:#f7f7f7">
+              <h4>BEFORE</h4>
+              <div class="package-item">
+                <b>Single monolithic application</b>
+                <small>UI, communication, and business logic together</small>
+              </div>
+              <div class="package-item"><b>Higher coupling</b><small>Changes cross presentation and device boundaries</small></div>
+              <div class="package-item"><b>Limited reuse</b><small>Feature behavior is difficult to share across teams</small></div>
+            </div>
+            <div class="refactor-arrow" aria-hidden="true"><span>&rarr;</span></div>
+            <div class="package-column telemetry" style="border-color:#9bba43;background:#f7fbef">
+              <h4>AFTER</h4>
+              <div class="package-item"><b>Application shell</b><small>Navigation, lifecycle, routing, and host integration</small></div>
+              <div class="package-item"><b>Reusable UI library</b><small>Angular components, layouts, controls, and UX conventions</small></div>
+              <div class="package-item"><b>Communication library</b><small>Device access and transport abstraction</small></div>
+              <div class="package-item"><b>Feature modules</b><small>Focused configuration and telemetry capabilities</small></div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Outcomes</h3>
+        <div class="grid2">
+          <div class="tile">
+            <h4>Product impact</h4>
+            <ul class="tight">
+              <li>Outperformed direct competitors in application responsiveness and user experience.</li>
+              <li>Improved control density, workflow focus, and maintainability for configuration tasks.</li>
+              <li>Enabled the GUI to evolve through reusable components and data-driven configuration.</li>
+            </ul>
+          </div>
+          <div class="tile">
+            <h4>Engineering impact</h4>
+            <ul class="tight">
+              <li>Reduced cross-layer coupling and gave teams clearer ownership boundaries.</li>
+              <li>Created reusable components and communication abstractions across applications.</li>
+              <li>Established the foundation for the DRE, pop-out windows, and embedded Grafana described above.</li>
+              <li>Supported filing of a US patent application on dynamic GUI design.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Technologies</h3>
+        <div class="chips">
+          <span class="chip">Angular</span>
+          <span class="chip">RxJS</span>
+          <span class="chip">TypeScript</span>
+          <span class="chip">UX design</span>
+          <span class="chip">Component libraries</span>
+          <span class="chip">Dynamic rendering</span>
+          <span class="chip">Device communication</span>
+        </div>
+
+        <div class="note">
+          <b>Case-study scope:</b> this summary is generalised. Internal hostnames, identifiers, screenshots,
+          and other proprietary implementation details are intentionally omitted.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    McKinley Dynamic Rendering Engine architecture · Generated from the current workspace · 20 December 2026
+  </footer>
+</body>
+</html>
