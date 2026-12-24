@@ -1,18 +1,147 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CAPSENSE Studio, Qt Edition | Alexander Rayev</title><meta name="description" content="A desktop tuning tool for capacitive-sensing designs: Qt 6 Quick/QML over a C++ core, tuning live on real hardware.">
-<link rel="stylesheet" href="../assets/style.css"></head>
-<body><header class="site"><div class="wrap"><a class="brand" href="../index.html">Alexander Rayev</a><nav aria-label="Main"><a href="../index.html#projects">Projects</a><a href="../index.html#experience">Experience</a><a href="../index.html#patents">Patents</a><a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a href="../index.html#contact">Contact</a></nav></div></header>
-<div class="wrap page"><div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="../index.html#projects">Projects</a></div>
-<h1>CAPSENSE&trade; Studio, Qt Edition</h1><p class="tag">A desktop tuning tool for capacitive-sensing designs: discover a real target, edit widget parameters and tune live signals on hardware.</p>
-<div class="meta"><div><b>Platform</b>Qt 6 Quick / QML, C++</div><div><b>My role</b>Developer</div><div><b>Employer</b>Infineon</div></div>
-<h2>The challenge</h2><p>Engineers tuning capacitive-sensing designs (buttons, sliders, touchpads, proximity) need to see real signals from the target, adjust thresholds and hardware parameters, and rebuild firmware, without juggling several separate tools.</p>
-<h2>What I built</h2><ul><li>A Qt 6 Quick (QML) front-end over a modular C++ core, styled with the Infineon Digital Design System.</li><li>Live hardware discovery: enumerates connected probes and serial ports, and auto-detects the tuner stream and its baud rate.</li><li>A real telemetry pipeline: frames are synchronised, checksummed and decoded against the generated register map, then shown as raw, baseline and difference signals at about 20 frames per second.</li><li>Live parameter editing: thresholds are written back to the target as command frames, while hardware parameters are applied by regenerating and rebuilding.</li><li>Toolchain integration: Save &amp; Generate runs the CAPSENSE Configurator command-line tool, and Build &amp; Program drives the ModusToolbox&trade; build and programming flow.</li><li>Faithful file handling: design files are patched in place, byte for byte, so generated projects stay intact.</li><li>Signal-quality tools: SNR measurement with a pass/fail verdict, a projected touchpad X-Y view, and CSV telemetry export.</li></ul>
-<h2>Architecture</h2><figure class="diagram" aria-label="Simplified architecture diagram"><div class="flow"><div class="box a"><b>QML user interface</b><small>panels, charts, theme</small></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box d"><b>C++ core</b><small>design model, frame parser, register map</small></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box c"><b>Transport</b><small>UART or EzI2C</small></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box g"><b>Sensing target</b><small>via programmer bridge</small></div></div><figcaption>Simplified, illustrative diagram. Internal file names, paths and screenshots are intentionally omitted.</figcaption></figure>
-<h2>Outcomes</h2><ul><li>A single tool covers the full tuning loop: discover, design, tune and deploy.</li><li>Verified tuning on real hardware over both UART and EzI2C transports.</li><li>Probe discovery and stream detection run off the GUI thread, keeping the interface responsive.</li></ul>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CAPSENSE Studio, Qt Edition | Alexander Rayev</title>
+  <meta name="description" content="A desktop tuning tool for capacitive-sensing designs: Qt 6 Quick/QML over a C++ core, tuning live on real hardware.">
+  <link rel="stylesheet" href="../assets/style.css">
+  <style>
+    .capsense-svg-wrap { width: 100%; overflow-x: auto; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin: 16px 0 8px; }
+    .capsense-svg-wrap svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+    .tour-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 20px 0; }
+    .tour-card { margin: 0; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #ffffff; display: flex; flex-direction: column; cursor: zoom-in; transition: transform .2s ease, box-shadow .2s ease; }
+    .tour-card:hover { box-shadow: 0 6px 18px rgba(15,23,42,.08); }
+    .tour-card img { width: 100%; height: auto; display: block; border-bottom: 1px solid #e2e8f0; background: #f1f5f9; }
+    .tour-card figcaption { padding: 12px 14px; font-size: .9rem; line-height: 1.45; }
+    .tour-badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #0f766e; background: #ecfdf5; padding: 2px 7px; border-radius: 4px; margin-bottom: 6px; }
+    .tour-card.is-fullscreen { position: fixed; inset: 0; z-index: 99999; width: 100vw; height: 100vh; border: none; border-radius: 0; background: rgba(15,23,42,.94); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:24px; box-sizing:border-box; cursor:zoom-out; }
+    .tour-card.is-fullscreen img { max-width:94vw; max-height:82vh; width:auto; height:auto; object-fit:contain; border:none; border-radius:8px; background:transparent; box-shadow:0 20px 40px rgba(0,0,0,.45); }
+    .tour-card.is-fullscreen figcaption { color:#f8fafc; max-width:820px; text-align:center; margin-top:12px; }
+    @media (max-width: 600px) {
+      header.site .wrap { align-items: flex-start; }
+      header.site nav { width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; }
+      header.site nav a { margin-left: 0; }
+      .capsense-svg-wrap { padding: 8px; }
+      .tour-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a class="brand" href="../index.html">Alexander Rayev</a><nav aria-label="Main"><a href="../index.html#projects">Projects</a><a href="../index.html#experience">Experience</a><a href="../index.html#patents">Patents</a><a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a href="../index.html#contact">Contact</a></nav></div></header>
+<div class="wrap page">
+  <div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="../index.html#projects">Projects</a></div>
+  <h1>CAPSENSE&trade; Studio, Qt Edition</h1>
+  <p class="tag">A production desktop tuning tool that brings probe discovery, design editing, live signal analysis and firmware deployment into one Qt 6 workspace.</p>
+  <div class="meta"><div><b>Platform</b>Qt 6 Quick / QML, C++</div><div><b>My role</b>Architect, developer</div><div><b>Employer</b>Infineon</div><div><b>Focus</b>Real-hardware tuning</div></div>
+
+  <h2>The challenge</h2>
+  <p>Engineers tuning CAPSENSE&trade; designs for buttons, sliders, touchpads and proximity sensors need to move from discovery to deployment without switching between disconnected tools. The experience must show real target signals, edit both live thresholds and hardware parameters, regenerate firmware and preserve the original project files.</p>
+
+  <h2>What I built</h2>
+  <ul>
+    <li><strong>Native Qt 6 front-end:</strong> A Quick/QML interface with DDS styling is backed by a modular C++ core, keeping the UI responsive as hardware and file operations run independently.</li>
+    <li><strong>Real probe discovery:</strong> KitProg3 and MiniProg4 bridges and serial ports are enumerated, then the application detects the active CAPSENSE tuner stream and baud rate.</li>
+    <li><strong>Bidirectional telemetry:</strong> UART and EzI2C transports feed synchronised, checksummed frames into a register map decoder for live raw, baseline and difference signals.</li>
+    <li><strong>Design and parameter editing:</strong> Thresholds can be written to the target immediately; hardware parameters are applied through the Save &amp; Generate and Build &amp; Program flow.</li>
+    <li><strong>Integrated toolchain:</strong> The application launches the CAPSENSE Configurator CLI and ModusToolbox&trade; build/programming flow while retaining guardrail validation.</li>
+    <li><strong>Instrumented tuning tools:</strong> SNR measurement, projected touchpad X-Y tracking and CSV telemetry export support diagnosis and reporting.</li>
+  </ul>
+
+  <h2>Architecture</h2>
+  <figure class="diagram" aria-label="CAPSENSE Studio Qt architecture">
+    <div class="capsense-svg-wrap">
+      <svg viewBox="0 0 920 430" width="920" height="430" role="img" aria-labelledby="arch-title arch-desc">
+        <title id="arch-title">CAPSENSE Studio Qt architecture</title>
+        <desc id="arch-desc">Qt QML interface and C++ core communicate with UART and EzI2C transports, programmer bridges and the sensing target.</desc>
+        <defs>
+          <marker id="capsense-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#475569"/></marker>
+        </defs>
+        <rect x="16" y="16" width="888" height="82" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+        <text x="460" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#1e40af">Qt 6 Quick / QML Presentation</text>
+        <rect x="46" y="54" width="190" height="34" rx="6" fill="#fff" stroke="#60a5fa"/><text x="141" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#0f172a">Discovery &amp; Connection UI</text>
+        <rect x="248" y="54" width="190" height="34" rx="6" fill="#fff" stroke="#60a5fa"/><text x="343" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#0f172a">Widget &amp; Parameter Views</text>
+        <rect x="450" y="54" width="190" height="34" rx="6" fill="#fff" stroke="#60a5fa"/><text x="545" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#0f172a">Live Charts &amp; Touchpad</text>
+        <rect x="652" y="54" width="220" height="34" rx="6" fill="#fff" stroke="#60a5fa"/><text x="762" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="#0f172a">DDS Theme &amp; SNR / CSV Tools</text>
+
+        <line x1="460" y1="98" x2="460" y2="126" stroke="#475569" stroke-width="1.5" marker-end="url(#capsense-arrow)"/>
+        <rect x="16" y="130" width="888" height="118" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+        <text x="460" y="154" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#166534">C++ Studio Core</text>
+        <rect x="42" y="166" width="190" height="62" rx="7" fill="#fff" stroke="#4ade80"/><text x="137" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Studio Facade</text><text x="137" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">discover · design · tune</text>
+        <rect x="244" y="166" width="190" height="62" rx="7" fill="#fff" stroke="#4ade80"/><text x="339" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">DesignModel</text><text x="339" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">widgets · parameters · file I/O</text>
+        <rect x="446" y="166" width="190" height="62" rx="7" fill="#fff" stroke="#4ade80"/><text x="541" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">RegisterMap</text><text x="541" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">generated tuner structure</text>
+        <rect x="648" y="166" width="230" height="62" rx="7" fill="#fff" stroke="#4ade80"/><text x="763" y="190" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">FrameParser / TunerProtocol</text><text x="763" y="208" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">sync · checksum · live commands</text>
+
+        <line x1="460" y1="248" x2="460" y2="276" stroke="#475569" stroke-width="1.5" marker-end="url(#capsense-arrow)"/>
+        <rect x="16" y="280" width="888" height="134" rx="12" fill="#fefce8" stroke="#facc15" stroke-width="1.5"/>
+        <text x="460" y="304" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#854d0e">Hardware Connectivity and Toolchain</text>
+        <rect x="42" y="318" width="196" height="74" rx="7" fill="#fff" stroke="#eab308"/><text x="140" y="342" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">UART</text><text x="140" y="360" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">Qt SerialPort</text><text x="140" y="378" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">baud auto-detection</text>
+        <rect x="250" y="318" width="196" height="74" rx="7" fill="#fff" stroke="#eab308"/><text x="348" y="342" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">EzI2C</text><text x="348" y="360" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">CyBridge / libusb</text><text x="348" y="378" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">bridge discovery</text>
+        <rect x="458" y="318" width="196" height="74" rx="7" fill="#fff" stroke="#eab308"/><text x="556" y="342" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">KitProg3 / MiniProg4</text><text x="556" y="360" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">programmer bridge</text><text x="556" y="378" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">to sensing target</text>
+        <rect x="666" y="318" width="212" height="74" rx="7" fill="#fff" stroke="#eab308"/><text x="772" y="342" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">ModusToolbox&trade;</text><text x="772" y="360" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">Configurator + make</text><text x="772" y="378" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">generate · build · program</text>
+      </svg>
+    </div>
+    <figcaption>Architecture is simplified and sanitized; it shows the primary Qt, C++ and hardware boundaries.</figcaption>
+  </figure>
+
+  <h2>Tuner Pipeline</h2>
+  <figure class="diagram" aria-label="CAPSENSE live tuner pipeline">
+    <div class="capsense-svg-wrap">
+      <svg viewBox="0 0 920 260" width="920" height="260" role="img" aria-labelledby="pipe-title pipe-desc">
+        <title id="pipe-title">CAPSENSE live tuner pipeline</title>
+        <desc id="pipe-desc">Sensing target sends telemetry through a bridge and transport to frame parsing, register map decoding and live views.</desc>
+        <defs><marker id="pipe-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#475569"/></marker></defs>
+        <rect x="16" y="80" width="150" height="72" rx="8" fill="#ecfdf5" stroke="#86efac"/><text x="91" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#166534">Sensing target</text><text x="91" y="124" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">CAPSENSE sensors</text><text x="91" y="141" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">tuner stream</text>
+        <line x1="166" y1="116" x2="196" y2="116" stroke="#475569" stroke-width="1.5" marker-end="url(#pipe-arrow)"/>
+        <rect x="196" y="80" width="150" height="72" rx="8" fill="#eff6ff" stroke="#93c5fd"/><text x="271" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#1e40af">Bridge</text><text x="271" y="124" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">UART / EzI2C</text><text x="271" y="141" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">probe link</text>
+        <line x1="346" y1="116" x2="376" y2="116" stroke="#475569" stroke-width="1.5" marker-end="url(#pipe-arrow)"/>
+        <rect x="376" y="80" width="150" height="72" rx="8" fill="#fff7ed" stroke="#fdba74"/><text x="451" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#9a3412">FrameParser</text><text x="451" y="124" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">sync · checksum</text><text x="451" y="141" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">bidirectional commands</text>
+        <line x1="526" y1="116" x2="556" y2="116" stroke="#475569" stroke-width="1.5" marker-end="url(#pipe-arrow)"/>
+        <rect x="556" y="80" width="150" height="72" rx="8" fill="#fefce8" stroke="#facc15"/><text x="631" y="104" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#854d0e">RegisterMap</text><text x="631" y="124" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">sensor names</text><text x="631" y="141" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">raw values</text>
+        <line x1="706" y1="116" x2="736" y2="116" stroke="#475569" stroke-width="1.5" marker-end="url(#pipe-arrow)"/>
+        <rect x="736" y="42" width="168" height="148" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/><text x="820" y="68" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#334155">Live views</text><text x="820" y="96" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">Raw / baseline / diff</text><text x="820" y="120" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">SNR verdict</text><text x="820" y="144" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">Touchpad X-Y</text><text x="820" y="168" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">CSV export</text>
+        <path d="M820 190V220H91V152" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#pipe-arrow)"/>
+        <text x="456" y="242" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#64748b">Threshold writes return to the target as command frames</text>
+      </svg>
+    </div>
+    <figcaption>Telemetry is decoded against the generated register map at about 20 frames per second.</figcaption>
+  </figure>
+
+  <h2>Product Tour</h2>
+  <p>Click a capture to inspect it full screen; press <code>Esc</code> or click again to return.</p>
+  <div class="tour-grid">
+    <figure class="tour-card"><img src="./images/capsense-discover.png" alt="CAPSENSE Studio discovery and connection view" loading="lazy"><figcaption><span class="tour-badge">Discover</span><br><strong>Probe and stream detection:</strong> Enumerates connected bridges and serial ports, identifies the active KitProg connection and selects an available CAPSENSE tuner stream.</figcaption></figure>
+    <figure class="tour-card"><img src="./images/capsense-widget-list.png" alt="CAPSENSE Studio widget inventory view" loading="lazy"><figcaption><span class="tour-badge">Design</span><br><strong>Design-driven widget inventory:</strong> Parses the design to show CSD buttons and sliders, a CSX touchpad and CSD proximity widgets with sensing modes and sensor counts.</figcaption></figure>
+    <figure class="tour-card"><img src="./images/capsense-widget-settings.png" alt="CAPSENSE Studio widget settings view" loading="lazy"><figcaption><span class="tour-badge">Tune</span><br><strong>Parameter editing:</strong> Separates thresholds that can be written live from hardware parameters that are applied through the configured generate and build flow.</figcaption></figure>
+    <figure class="tour-card"><img src="./images/capsense-live-signals.png" alt="CAPSENSE Studio live sensing and touchpad view" loading="lazy"><figcaption><span class="tour-badge">Measure</span><br><strong>Live hardware telemetry:</strong> Displays per-sensor raw, baseline and difference signals, projected touchpad activity, SNR tools and a live status channel.</figcaption></figure>
+  </div>
+  <h2>Outcomes</h2>
+  <ul>
+    <li>A single application covers the full tuning loop: discover, design, tune and deploy.</li>
+    <li>Verified tuning on real hardware over UART and EzI2C transports.</li>
+    <li>Probe discovery and stream detection run off the GUI thread, keeping the interface responsive.</li>
+  </ul>
 <h2>Related Infineon resources</h2><p>Public, official pages for the technology this tool works with:</p><ul><li><a href="https://www.infineon.com/products/microcontroller/sensing-controller" target="_blank" rel="noopener">Sensing controllers: CAPSENSE&trade; capacitive sensing</a></li><li><a href="https://www.infineon.com/design-resources/development-tools/configuration/capsense-controllers-configuration-tools" target="_blank" rel="noopener">CAPSENSE&trade; configuration tools</a> and <a href="https://www.infineon.com/design-resources/embedded-software/code-examples/capsense-controllers-code-examples" target="_blank" rel="noopener">code examples</a></li><li><a href="https://www.infineon.com/design-resources/development-tools/sdk/modustoolbox-software" target="_blank" rel="noopener">ModusToolbox&trade; software</a></li><li><a href="https://community.infineon.com/t5/CAPSENSE-MagSense/bd-p/sensingtechnologies" target="_blank" rel="noopener">CAPSENSE&trade; developer community</a></li></ul>
 <h3>CAPSENSE&trade; kits</h3><ul><li><a href="https://www.infineon.com/evaluation-board/CY8CPROTO-041TP" target="_blank" rel="noopener">CY8CPROTO-041TP</a>: PSOC&trade; 4100T Plus prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-041S-MAX" target="_blank" rel="noopener">CY8CKIT-041S-MAX</a>: PSOC&trade; 4100S Max pioneer kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-040T" target="_blank" rel="noopener">CY8CKIT-040T</a>: PSOC&trade; 4000T evaluation kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-149" target="_blank" rel="noopener">CY8CKIT-149</a>: PSOC&trade; 4100S Plus prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-145-40XX" target="_blank" rel="noopener">CY8CKIT-145-40XX</a>: PSOC&trade; 4000S CAPSENSE&trade; prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY3280-MBR3" target="_blank" rel="noopener">CY3280-MBR3</a>: CAPSENSE&trade; MBR3 kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-024" target="_blank" rel="noopener">CY8CKIT-024</a>: CAPSENSE&trade; proximity shield and <a href="https://www.infineon.com/evaluation-board/CY8CKIT-022" target="_blank" rel="noopener">CY8CKIT-022</a>: liquid-level sensing shield</li></ul>
 <h2>Technologies</h2><div class="chips"><span class="chip">Qt 6 Quick / QML</span><span class="chip">C++</span><span class="chip">Serial / EzI2C</span><span class="chip">libusb</span><span class="chip">ModusToolbox</span><span class="chip">Design system theming</span></div>
 <div class="pn"><a href="controller-configuration-gui.html">&larr; Digital-Controller Configuration GUI Refactor</a><a href="capsense-studio-wpf.html">CAPSENSE Studio, WPF Edition &rarr;</a></div></div>
 <footer><div class="wrap">&copy; Alexander Rayev. Project descriptions are generalised and illustrative; no internal screenshots, hostnames or identifiers are shown.
- AWS Architecture Icons &copy; Amazon Web Services, used for diagrams.</div></footer></body></html>
+ AWS Architecture Icons &copy; Amazon Web Services, used for diagrams.</div></footer>
+<script>
+document.addEventListener('click', function (event) {
+  const card = event.target.closest('.tour-card');
+  if (!card) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const fullscreen = card.classList.toggle('is-fullscreen');
+  document.body.style.overflow = fullscreen ? 'hidden' : '';
+});
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  const card = document.querySelector('.tour-card.is-fullscreen');
+  if (!card) return;
+  card.classList.remove('is-fullscreen');
+  document.body.style.overflow = '';
+});
+</script>
+</body></html>
