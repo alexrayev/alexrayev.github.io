@@ -54,6 +54,11 @@
       background: #ffffff;
       display: flex;
       flex-direction: column;
+      cursor: zoom-in !important;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tour-card:hover {
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
     }
     .tour-card img {
       width: 100%;
@@ -61,6 +66,10 @@
       display: block;
       border-bottom: 1px solid #e2e8f0;
       background: #f1f5f9;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+      transform: translateZ(0);
+      backface-visibility: hidden;
     }
     .tour-card figcaption {
       padding: 12px 14px;
@@ -78,6 +87,54 @@
       padding: 2px 7px;
       border-radius: 4px;
       margin-bottom: 6px;
+    }
+
+    /* Full-screen state when clicked */
+    .tour-card.is-fullscreen {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      z-index: 99999 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      margin: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: rgba(15, 23, 42, 0.94) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      padding: 24px !important;
+      box-sizing: border-box !important;
+      cursor: zoom-out !important;
+    }
+    .tour-card.is-fullscreen img {
+      max-width: 94vw !important;
+      max-height: 82vh !important;
+      width: auto !important;
+      height: auto !important;
+      object-fit: contain !important;
+      border: none !important;
+      border-radius: 8px !important;
+      background: transparent !important;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45) !important;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+    .tour-card.is-fullscreen figcaption {
+      color: #f8fafc !important;
+      max-width: 820px !important;
+      text-align: center !important;
+      margin-top: 12px !important;
+      font-size: 1rem !important;
+    }
+    .tour-card.is-fullscreen .tour-badge {
+      background: #1e3a8a !important;
+      color: #bfdbfe !important;
     }
   </style>
     </head>
@@ -548,9 +605,9 @@
                             fill="#334155">Apply tenant Profiles</text>
                         <text x="828" y="71" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">&amp; storage defaults</text>
+                            fill="#334155">&amp; namespace roles</text>
 
-                        <!-- Connector from Row 1 to Row 2 -->
+                        <!-- Connector from Step 5 to Step 6 -->
                         <path d="M 828 90 L 828 106 L 94 106 L 94 120"
                             fill="none" stroke="#2563eb" stroke-width="1.5"
                             marker-end="url(#arrow2)" />
@@ -561,36 +618,36 @@
                             stroke-width="1.5" />
                         <text x="94" y="146" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#1d4ed8">6 · Core ML
-                            Stack</text>
+                            font-weight="700" fill="#1d4ed8">6 · Kubeflow
+                            Core</text>
                         <text x="94" y="163" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
                             fill="#334155">Deploy Pipelines, Katib,</text>
                         <text x="94" y="177" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">MLflow, Argo, MinIO</text>
+                            fill="#334155">MLflow, Argo &amp; MinIO</text>
 
                         <line x1="174" y1="160" x2="194" y2="160"
-                            stroke="#2563eb" stroke-width="1.5"
-                            marker-end="url(#arrow2)" />
+                            stroke="#2563eb"
+                            stroke-width="1.5" marker-end="url(#arrow2)" />
 
                         <rect x="198" y="124" width="160" height="72" rx="8"
                             fill="#ffffff" stroke="#93c5fd"
                             stroke-width="1.5" />
                         <text x="278" y="146" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#1d4ed8">7 · Edge &amp; Web
-                            UIs</text>
+                            font-weight="700" fill="#1d4ed8">7 · Edge
+                            Proxy</text>
                         <text x="278" y="163" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Start SSO proxy &amp;</text>
+                            fill="#334155">Wire auth-proxy SSO,</text>
                         <text x="278" y="177" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">notebook web apps</text>
+                            fill="#334155">WebSockets &amp; Profiles</text>
 
                         <line x1="358" y1="160" x2="378" y2="160"
-                            stroke="#2563eb" stroke-width="1.5"
-                            marker-end="url(#arrow2)" />
+                            stroke="#2563eb"
+                            stroke-width="1.5" marker-end="url(#arrow2)" />
 
                         <rect x="382" y="124" width="160" height="72" rx="8"
                             fill="#ffffff" stroke="#93c5fd"
@@ -601,258 +658,54 @@
                             Gate</text>
                         <text x="462" y="163" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Await webhook &amp;</text>
+                            fill="#334155">Wait on webhooks &amp;</text>
                         <text x="462" y="177" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">controller health</text>
+                            fill="#334155">backing image readiness</text>
 
                         <line x1="542" y1="160" x2="562" y2="160"
-                            stroke="#2563eb" stroke-width="1.5"
-                            marker-end="url(#arrow2)" />
+                            stroke="#2563eb"
+                            stroke-width="1.5" marker-end="url(#arrow2)" />
 
                         <rect x="566" y="124" width="160" height="72" rx="8"
                             fill="#ffffff" stroke="#93c5fd"
                             stroke-width="1.5" />
                         <text x="646" y="146" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#1d4ed8">9 · Port
-                            Forward</text>
+                            font-weight="700" fill="#1d4ed8">9 ·
+                            Port-Forward</text>
                         <text x="646" y="163" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Bind local tunnel to</text>
+                            fill="#334155">Bind localhost:9002</text>
                         <text x="646" y="177" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">edge auth gateway</text>
+                            fill="#334155">(auto-bump on collision)</text>
 
                         <line x1="726" y1="160" x2="746" y2="160"
-                            stroke="#2563eb" stroke-width="1.5"
-                            marker-end="url(#arrow2)" />
+                            stroke="#2563eb"
+                            stroke-width="1.5" marker-end="url(#arrow2)" />
 
                         <rect x="750" y="124" width="156" height="72" rx="8"
-                            fill="#dcfce7" stroke="#22c55e"
-                            stroke-width="1.8" />
+                            fill="#eff6ff" stroke="#2563eb"
+                            stroke-width="1.5" />
                         <text x="828" y="146" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#15803d">10 · Ready</text>
+                            font-weight="700" fill="#1e40af">10 · Ready</text>
                         <text x="828" y="163" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            fill="#166534">All 4 UIs live on</text>
+                            fill="#1e3a8a">SSO UI live &amp; --panels</text>
                         <text x="828" y="177" text-anchor="middle"
                             font-family="system-ui, sans-serif" font-size="10"
-                            font-weight="700"
-                            fill="#166534">localhost:9002</text>
+                            fill="#1e3a8a">kernel smoke-tested</text>
                     </svg>
                 </div>
-                <figcaption>Ten-stage automated provisioning flow executed by
-                    the standalone Go CLI.</figcaption>
+                <figcaption>Deterministic 10-stage local bootstrap sequence
+                    executed by <code>amk --command create</code>.</figcaption>
             </figure>
 
-            <h2>Release 0.1.2 Engineering Highlights</h2>
-            <div class="amk-grid-2">
-                <div class="amk-card">
-                    <h3>Cross-Platform Binaries &amp; Supply Chain</h3>
-                    <ul>
-                        <li>Four native executables (~8.7–9.4 MB) targeting
-                            Linux (Docker) and Windows (Podman Desktop/WSL2) on
-                            both <code>x86_64</code> and
-                            <code>ARM64</code>.</li>
-                        <li>Native ARM64 container bundles eliminate QEMU
-                            emulation overhead on Apple Silicon and ARM Linux
-                            hosts.</li>
-                        <li>Five modular <code>.tar.zst</code> bundles (core
-                            infra, pipelines, Argo, Elyra notebooks, and
-                            optional GPU plugin) downloaded anonymously from
-                            HuggingFace.</li>
-                    </ul>
-                </div>
-                <div class="amk-card">
-                    <h3>Multi-User Shared Hosts &amp; Validation</h3>
-                    <ul>
-                        <li>System-wide installs store shared cluster state and
-                            cached archives once under <code>/srv/amk</code>,
-                            while each developer gets an isolated kubeconfig and
-                            auto-incremented local port (<code>9002</code>,
-                            <code>9003</code>, <code>9004</code>…).</li>
-                        <li>Headless validation suite (<code>amk --command
-                                status --panels</code>) checks every UI route,
-                            backing service, and live Jupyter kernel execution
-                            via WebSockets for CI/cron monitoring.</li>
-                        <li>Day-2 GPU toggling and automated WSL2/DNS recovery
-                            commands keep workstations healthy across
-                            reboots.</li>
-                    </ul>
-                </div>
-            </div>
-
-            <h2>Production Workload: LPWWD Training Pipeline</h2>
-            <p>Built to support Infineon&#x27;s low-power wake-word detection
-                (LPWWD) workflow, AMK orchestrates multi-hour training pipelines
-                end to end—allowing engineers to prototype interactively in
-                GPU-backed Elyra notebooks before promoting runs into
-                reproducible Kubeflow Pipelines tracked in MLflow.</p>
-
-            <figure class="diagram"
-                aria-label="LPWWD Kubeflow Pipeline Architecture">
-                <div class="amk-svg-wrap">
-                    <svg viewBox="0 0 920 250" width="920" height="250"
-                        role="img" aria-labelledby="lpwwd-title lpwwd-desc">
-                        <title id="lpwwd-title">LPWWD Pipeline Stages and Shared
-                            Storage</title>
-                        <desc id="lpwwd-desc">Five sequential pipeline stages
-                            from Data Annotation through Data Prep, GPU
-                            Training, Automated Testing, to Post-processing and
-                            TFLite export, connected to MLflow tracking,
-                            MinIO/PVC artifact storage, and Katib tuning.</desc>
-                        <defs>
-                            <marker id="arrow3" viewBox="0 0 10 10" refX="8"
-                                refY="5" markerWidth="6" markerHeight="6"
-                                orient="auto">
-                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e" />
-                            </marker>
-                        </defs>
-
-                        <!-- Main Pipeline Steps -->
-                        <rect x="16" y="24" width="156" height="84" rx="8"
-                            fill="#f0fdfa" stroke="#2dd4bf"
-                            stroke-width="1.5" />
-                        <text x="94" y="48" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#115e59">1.
-                            Annotation</text>
-                        <text x="94" y="66" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Forced alignment &amp;</text>
-                        <text x="94" y="80" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">corpus metadata</text>
-
-                        <line x1="172" y1="66" x2="196" y2="66" stroke="#0f766e"
-                            stroke-width="1.6" marker-end="url(#arrow3)" />
-
-                        <rect x="200" y="24" width="156" height="84" rx="8"
-                            fill="#f0fdfa" stroke="#2dd4bf"
-                            stroke-width="1.5" />
-                        <text x="278" y="48" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#115e59">2. Data Prep</text>
-                        <text x="278" y="66" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Sanitize, augment &amp;</text>
-                        <text x="278" y="80" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">serialize features</text>
-
-                        <line x1="356" y1="66" x2="380" y2="66" stroke="#0f766e"
-                            stroke-width="1.6" marker-end="url(#arrow3)" />
-
-                        <rect x="384" y="24" width="164" height="84" rx="8"
-                            fill="#ecfeff" stroke="#06b6d4"
-                            stroke-width="1.8" />
-                        <text x="466" y="48" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#155e75">3. Model
-                            Training</text>
-                        <text x="466" y="66" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">GPU training + QAT</text>
-                        <text x="466" y="80" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">(2–4 hr cluster runs)</text>
-
-                        <line x1="548" y1="66" x2="572" y2="66" stroke="#0f766e"
-                            stroke-width="1.6" marker-end="url(#arrow3)" />
-
-                        <rect x="576" y="24" width="156" height="84" rx="8"
-                            fill="#f0fdfa" stroke="#2dd4bf"
-                            stroke-width="1.5" />
-                        <text x="654" y="48" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#115e59">4.
-                            Evaluation</text>
-                        <text x="654" y="66" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Hit-rate &amp; false-alarm</text>
-                        <text x="654" y="80" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">benchmark suite</text>
-
-                        <line x1="732" y1="66" x2="756" y2="66" stroke="#0f766e"
-                            stroke-width="1.6" marker-end="url(#arrow3)" />
-
-                        <rect x="760" y="24" width="144" height="84" rx="8"
-                            fill="#f0fdfa" stroke="#2dd4bf"
-                            stroke-width="1.5" />
-                        <text x="832" y="48" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#115e59">5.
-                            Post-Process</text>
-                        <text x="832" y="66" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">Threshold tuning &amp;</text>
-                        <text x="832" y="80" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#334155">TFLite report export</text>
-
-                        <!-- Dashed telemetry & storage connections -->
-                        <line x1="430" y1="108" x2="210" y2="156"
-                            stroke="#64748b" stroke-width="1.4"
-                            stroke-dasharray="5,4" />
-                        <line x1="466" y1="108" x2="466" y2="156"
-                            stroke="#64748b" stroke-width="1.4"
-                            stroke-dasharray="5,4" />
-                        <line x1="654" y1="108" x2="720" y2="156"
-                            stroke="#64748b" stroke-width="1.4"
-                            stroke-dasharray="5,4" />
-
-                        <!-- Supporting Platform Services -->
-                        <rect x="64" y="160" width="248" height="66" rx="8"
-                            fill="#f8fafc" stroke="#94a3b8"
-                            stroke-width="1.5" />
-                        <text x="188" y="185" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#1e293b">Katib AutoML
-                            Controller</text>
-                        <text x="188" y="203" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#475569">Launches parallel hyperparameter
-                            trials</text>
-
-                        <rect x="336" y="160" width="260" height="66" rx="8"
-                            fill="#eff6ff" stroke="#60a5fa"
-                            stroke-width="1.5" />
-                        <text x="466" y="185" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#1e40af">MLflow Experiment
-                            Tracking</text>
-                        <text x="466" y="203" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#475569">Logs metrics, hyperparameters &amp;
-                            models</text>
-
-                        <rect x="620" y="160" width="248" height="66" rx="8"
-                            fill="#fefce8" stroke="#facc15"
-                            stroke-width="1.5" />
-                        <text x="744" y="185" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="11"
-                            font-weight="700" fill="#854d0e">MinIO S3 &amp;
-                            Shared PVCs</text>
-                        <text x="744" y="203" text-anchor="middle"
-                            font-family="system-ui, sans-serif" font-size="10"
-                            fill="#713f12">Stores raw audio, features, weights
-                            &amp; reports</text>
-                    </svg>
-                </div>
-                <figcaption>Automated ML pipeline graph executed on AMK, uniting
-                    interactive notebook development with repeatable KFP
-                    runs.</figcaption>
-            </figure>
-
-            <h2>Live Platform Tour (Build 0.1.2)</h2>
-            <p>Captured from a running 3-node ARM64 KIND cluster (20 cores and
-                121.7 GiB per node, 54 active pods, and an NVIDIA GB10 GPU with
-                CUDA 13.0) demonstrating unified authentication, GPU notebooks,
-                completed multi-hour training pipelines, and cluster
-                administration.</p>
+            <h2>Platform Tour</h2>
+            <p>Click any screenshot card below to inspect it in full screen;
+                click again or press <code>Esc</code> to return.</p>
 
             <div class="tour-grid">
                 <figure class="tour-card">
@@ -1069,5 +922,28 @@
                 AMK 0.1.2 demo instance. AWS Architecture Icons &copy; Amazon
                 Web Services, used for diagrams.</div>
         </footer>
+
+        <script>
+            document.addEventListener('click', function (e) {
+                const card = e.target.closest('.tour-card');
+                if (!card) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const isFullscreen = card.classList.toggle('is-fullscreen');
+                document.body.style.overflow = isFullscreen ? 'hidden' : '';
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    const activeCard = document.querySelector('.tour-card.is-fullscreen');
+                    if (activeCard) {
+                        activeCard.classList.remove('is-fullscreen');
+                        document.body.style.overflow = '';
+                    }
+                }
+            });
+        </script>
     </body>
 </html>
