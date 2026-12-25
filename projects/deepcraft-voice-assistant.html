@@ -1,17 +1,568 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DEEPCRAFT Voice Assistant: Production AWS Architecture | Alexander Rayev</title><meta name="description" content="The AWS architecture for an Edge AI product that creates and deploys wake-word and command voice assistants to embedded devices.">
-<link rel="stylesheet" href="../assets/style.css"></head>
-<body><header class="site"><div class="wrap"><a class="brand" href="../index.html">Alexander Rayev</a><nav aria-label="Main"><a href="../index.html#projects">Projects</a><a href="../index.html#experience">Experience</a><a href="../index.html#patents">Patents</a><a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a href="../index.html#contact">Contact</a></nav></div></header>
-<div class="wrap page"><div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="../index.html#projects">Projects</a></div>
-<h1>DEEPCRAFT Voice Assistant: Production AWS Architecture</h1><p class="tag">The AWS architecture for an Edge AI product that creates and deploys wake-word and command voice assistants to embedded devices.</p>
-<div class="meta"><div><b>Period</b>2022 – present</div><div><b>My role</b>Led design and development</div><div><b>Employer</b>Infineon</div><div><b>Live product</b><a href="https://deepcraft-voice-assistant.infineon.com/welcome" target="_blank" rel="noopener">deepcraft-voice-assistant.infineon.com</a></div></div>
-<p><a class="btn primary" href="https://deepcraft-voice-assistant.infineon.com/welcome" target="_blank" rel="noopener">Visit the live product &rarr;</a></p>
-<h2>The challenge</h2><p>Give a DEEPCRAFT-branded product, used to build voice assistants (wake word plus commands) for embedded targets, a secure and repeatable production home on AWS.</p>
-<h2>What I built</h2><ul><li>Led the design and development of the production architecture and deployed the entire stack as infrastructure-as-code with the AWS CDK (TypeScript).</li><li>Built a multi-AZ VPC that serves the web UI through CloudFront and S3, fronted by an Application Load Balancer.</li><li>Ran Dockerized User and Admin REST microservices on EC2 Auto Scaling groups, pulled from ECR.</li><li>Backed the services with a PostgreSQL cluster with read replicas and Alembic-managed schema migrations.</li><li>Hardened the platform with IAM, ACM/TLS, AWS Secrets Manager, SSO, NAT Gateway egress, SQS, SES and CloudWatch observability.</li><li>Benchmarked EC2 instance families to optimise per-run model-generation cost and performance.</li></ul>
-<h2>Architecture</h2><figure class="diagram" aria-label="Simplified architecture diagram"><div class="flow"><div class="ic"><img src="../assets/icons/cloudfront.png" alt="CloudFront icon"><span>CloudFront</span></div><div class="ic"><img src="../assets/icons/s3.png" alt="S3 icon"><span>S3</span><small>web UI</small></div><div class="arr" aria-hidden="true">&rarr;</div><div class="ic"><img src="../assets/icons/alb.png" alt="Load Balancer icon"><span>Load Balancer</span></div><div class="arr" aria-hidden="true">&rarr;</div><div class="flow col"><div class="ic"><img src="../assets/icons/asg.png" alt="EC2 Auto Scaling icon"><span>EC2 Auto Scaling</span><small>User service</small></div><div class="ic"><img src="../assets/icons/asg.png" alt="EC2 Auto Scaling icon"><span>EC2 Auto Scaling</span><small>Admin service</small></div></div><div class="arr" aria-hidden="true">&rarr;</div><div class="ic"><img src="../assets/icons/rds.png" alt="PostgreSQL icon"><span>PostgreSQL</span><small>read replicas</small></div><div class="ic"><img src="../assets/icons/ecr.png" alt="ECR icon"><span>ECR</span><small>images</small></div></div><div class="lane"><div class="lbl">Platform services</div><div class="flow"><div class="ic"><img src="../assets/icons/iam.png" alt="IAM icon"><span>IAM</span></div><div class="ic"><img src="../assets/icons/acm.png" alt="ACM icon"><span>ACM</span><small>TLS</small></div><div class="ic"><img src="../assets/icons/secrets.png" alt="Secrets Manager icon"><span>Secrets Manager</span></div><div class="ic"><img src="../assets/icons/sqs.png" alt="SQS icon"><span>SQS</span></div><div class="ic"><img src="../assets/icons/ses.png" alt="SES icon"><span>SES</span></div><div class="ic"><img src="../assets/icons/cloudwatch.png" alt="CloudWatch icon"><span>CloudWatch</span></div><div class="ic"><img src="../assets/icons/cdk.png" alt="AWS CDK icon"><span>AWS CDK</span><small>TypeScript</small></div></div></div><figcaption>Simplified, illustrative diagram. Internal hostnames, identifiers and screenshots are intentionally omitted.</figcaption></figure>
-<h2>Outcomes</h2><ul><li>Entire environment reproducible from code.</li><li>Secure-by-default network layout across availability zones.</li><li>Instance choices backed by cost and performance benchmarks.</li></ul>
-<h2>Technologies</h2><div class="chips"><span class="chip">AWS CDK (TypeScript)</span><span class="chip">CloudFront</span><span class="chip">S3</span><span class="chip">ALB</span><span class="chip">EC2 Auto Scaling</span><span class="chip">ECR</span><span class="chip">PostgreSQL</span><span class="chip">Alembic</span><span class="chip">IAM</span><span class="chip">ACM</span><span class="chip">Secrets Manager</span><span class="chip">SQS</span><span class="chip">SES</span><span class="chip">CloudWatch</span></div>
-<div class="pn"><a href="adaptive-ml-cloud.html">&larr; Adaptive ML Cloud Platform</a><a href="deepcraft-ai-hub.html">DEEPCRAFT AI Hub: Git-Driven Static Delivery &rarr;</a></div></div>
-<footer><div class="wrap">&copy; Alexander Rayev. Project descriptions are generalised and illustrative; no internal screenshots, hostnames or identifiers are shown.
- AWS Architecture Icons &copy; Amazon Web Services, used for diagrams.</div></footer></body></html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>DEEPCRAFT Voice Assistant: Production AWS Architecture | Alexander Rayev</title>
+        <meta name="description"
+            content="Production AWS architecture for a cloud workflow that creates, trains, tests and exports wake-word and command voice assistants for embedded targets.">
+        <link rel="stylesheet" href="../assets/style.css">
+        <style>
+            .voice-summary {
+                border-left: 4px solid var(--accent2);
+                background: linear-gradient(135deg, var(--card), transparent);
+                border-radius: 0 12px 12px 0;
+                padding: 18px 20px;
+                margin: 18px 0;
+            }
+            .voice-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 14px;
+                margin: 18px 0;
+            }
+            .voice-card {
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 16px;
+            }
+            .voice-card h3 {
+                margin: 0 0 8px;
+                color: var(--accent);
+                font-size: 1rem;
+            }
+            .voice-card p {
+                margin: 0;
+                color: var(--muted);
+            }
+            .voice-table-wrap {
+                overflow-x: auto;
+            }
+            .voice-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: .92rem;
+            }
+            .voice-table th,
+            .voice-table td {
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--line);
+                text-align: left;
+                vertical-align: top;
+            }
+            .voice-table th {
+                color: var(--fg);
+                background: var(--card);
+            }
+            .voice-architecture {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr) 220px;
+                gap: 16px;
+                align-items: stretch;
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 18px;
+            }
+            .voice-lane {
+                min-width: 0;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                background: var(--bg);
+                padding: 12px;
+            }
+            .voice-lane h3 {
+                margin: 0 0 12px;
+                color: var(--accent);
+                font-size: .9rem;
+                text-align: center;
+            }
+            .voice-node {
+                min-width: 0;
+                min-height: 92px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                background: var(--card);
+                display: grid;
+                grid-template-columns: 48px minmax(0, 1fr);
+                align-items: center;
+                gap: 10px;
+                padding: 10px;
+                margin: 10px 0;
+            }
+            .voice-node img {
+                width: 44px;
+                height: 44px;
+            }
+            .voice-node strong,
+            .voice-node span {
+                display: block;
+            }
+            .voice-node span {
+                margin-top: 3px;
+                color: var(--muted);
+                font-size: .78rem;
+                line-height: 1.25;
+            }
+            .voice-vpc {
+                min-width: 0;
+            }
+            .voice-vpc-title {
+                margin: 0 0 10px;
+                color: var(--accent);
+                font-size: .9rem;
+                text-align: center;
+            }
+            .voice-alb {
+                min-height: 78px;
+            }
+            .voice-compute {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                margin-top: 12px;
+            }
+            .voice-compute .voice-node {
+                grid-template-columns: 1fr;
+                justify-items: center;
+                text-align: center;
+            }
+            .voice-compute .voice-node strong {
+                font-size: .88rem;
+            }
+            .voice-data {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                margin-top: 12px;
+            }
+            .voice-data .voice-node {
+                grid-template-columns: 1fr;
+                justify-items: center;
+                text-align: center;
+            }
+            .voice-platform {
+                min-width: 0;
+            }
+            .voice-platform .voice-node {
+                grid-template-columns: 44px minmax(0, 1fr);
+            }
+            .voice-flow {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 44px 18px;
+                background: var(--card);
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                padding: 18px;
+            }
+            .voice-step {
+                position: relative;
+                min-width: 0;
+                min-height: 150px;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                background: var(--bg);
+                padding: 12px;
+            }
+            .voice-step-number {
+                display: block;
+                color: var(--accent);
+                font-size: .78rem;
+                font-weight: 800;
+                letter-spacing: .04em;
+                text-transform: uppercase;
+            }
+            .voice-step strong {
+                display: block;
+                margin: 6px 0 8px;
+                font-size: 1rem;
+            }
+            .voice-step span:not(.voice-step-number) {
+                display: block;
+                color: var(--muted);
+                font-size: .82rem;
+                line-height: 1.35;
+            }
+            @media (max-width: 900px) {
+                .voice-architecture {
+                    grid-template-columns: 1fr;
+                }
+                .voice-compute,
+                .voice-data {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+                .voice-flow {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+            @media (max-width: 620px) {
+                .voice-compute,
+                .voice-data,
+                .voice-flow {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header class="site">
+            <div class="wrap">
+                <a class="brand" href="../index.html">Alexander Rayev</a>
+                <nav aria-label="Main">
+                    <a href="../index.html#projects">Projects</a>
+                    <a href="../index.html#experience">Experience</a>
+                    <a href="../index.html#patents">Patents</a>
+                    <a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a>
+                    <a href="../index.html#contact">Contact</a>
+                </nav>
+            </div>
+        </header>
+
+        <div class="wrap page">
+            <div class="crumbs">
+                <a href="../index.html">Home</a> &rsaquo;
+                <a href="../index.html#projects">Projects</a>
+            </div>
+
+            <h1>DEEPCRAFT Voice Assistant: Production AWS Architecture</h1>
+            <p class="tag">A cloud platform for designing wake-word and command
+                voice assistants, submitting training jobs, testing generated
+                models and exporting embedded deployment artifacts.</p>
+
+            <div class="meta">
+                <div><b>Period</b>2022 – present</div>
+                <div><b>My role</b>Led architecture and development</div>
+                <div><b>Employer</b>Infineon</div>
+                <div><b>Live product</b><a
+                        href="https://deepcraft-voice-assistant.infineon.com/welcome"
+                        target="_blank" rel="noopener">deepcraft-voice-assistant.infineon.com</a></div>
+            </div>
+
+            <p><a class="btn primary"
+                    href="https://deepcraft-voice-assistant.infineon.com/welcome"
+                    target="_blank" rel="noopener">Visit the live product
+                    &rarr;</a></p>
+
+            <h2>The challenge</h2>
+            <p>Voice-assistant model generation combines an interactive web
+                workflow, long-running compute, large training assets and
+                sensitive user/project state. The challenge was to give the
+                product a repeatable production environment that separates
+                request handling, inference and training while keeping the
+                deployed stack reproducible and observable.</p>
+            <div class="voice-summary">
+                <p><b>Architecture objective:</b> keep the UI and request APIs
+                    responsive while model generation runs asynchronously on
+                    independently scalable training capacity. The platform
+                    stores project state separately from model artifacts and
+                    exposes generated outputs through controlled backend
+                    operations rather than direct public storage access.</p>
+            </div>
+
+            <h2>What I built</h2>
+            <ul>
+                <li>Led the production design and deployed the infrastructure
+                    with AWS CDK in TypeScript, split into foundational and
+                    application stacks with cross-stack outputs and
+                    dependencies.</li>
+                <li>Created a two-Availability-Zone VPC with public ingress
+                    and private-with-egress compute subnets, a NAT gateway,
+                    security-group boundaries and a bastion path for controlled
+                    administration.</li>
+                <li>Hosted the React UI in a private S3 bucket behind
+                    CloudFront Origin Access Control, with HTTPS, custom-domain
+                    certificates and SPA error routing.</li>
+                <li>Deployed three independently scalable Dockerized FastAPI
+                    services: the project/backend API, the inference API and
+                    the training API/SQS consumer. Each runs in its own EC2
+                    Auto Scaling group and is pulled from ECR.</li>
+                <li>Used ALB host-header rules for backend, inference and
+                    training endpoints, with HTTP-to-HTTPS redirection,
+                    target-group health checks and rolling ASG updates.</li>
+                <li>Separated UI assets, application/model data and training
+                    data into private S3 buckets, and used a private
+                    PostgreSQL 17 RDS instance for project and user state.</li>
+                <li>Added FIFO SQS work queues with a dead-letter queue and
+                    queue-depth-driven training scaling so model generation can
+                    be scheduled independently from API request latency.</li>
+                <li>Integrated IAM instance profiles, ACM, Secrets Manager,
+                    Cognito/OIDC-oriented authentication, encrypted storage,
+                    and CloudWatch logging, metrics and alarms.</li>
+            </ul>
+
+            <h2>Production AWS architecture</h2>
+            <p>The application is split by lifecycle responsibility rather than
+                scaling every workload as one service. Static UI delivery,
+                project APIs, synchronous inference, queued training and
+                evidence storage remain separate AWS paths.</p>
+            <div class="diagram">
+                <div class="voice-architecture">
+                    <div class="voice-lane">
+                        <h3>Entry and identity</h3>
+                        <div class="voice-node">
+                            <img src="../assets/icons/cloudfront.png" alt="Amazon CloudFront">
+                            <div><strong>CloudFront + private S3</strong><span>React UI · OAC · HTTPS</span></div>
+                        </div>
+                        <div class="voice-node">
+                            <img src="../assets/icons/iam.png" alt="Amazon Cognito">
+                            <div><strong>Cognito / OIDC</strong><span>Hosted login · token validation</span></div>
+                        </div>
+                    </div>
+
+                    <div class="voice-vpc">
+                        <h3 class="voice-vpc-title">Amazon VPC · private workload plane</h3>
+                        <div class="voice-node voice-alb">
+                            <img src="../assets/icons/alb.png" alt="Application Load Balancer">
+                            <div><strong>Application Load Balancer</strong><span>HTTPS listener · host-header routes for backend, inference and training</span></div>
+                        </div>
+                        <div class="voice-compute">
+                            <div class="voice-node">
+                                <img src="../assets/icons/asg.png" alt="EC2 Auto Scaling">
+                                <div><strong>Backend ASG</strong><span>1–2 · FastAPI project API</span></div>
+                            </div>
+                            <div class="voice-node">
+                                <img src="../assets/icons/asg.png" alt="EC2 Auto Scaling">
+                                <div><strong>Inference ASG</strong><span>1–2 · FastAPI WAV test</span></div>
+                            </div>
+                            <div class="voice-node">
+                                <img src="../assets/icons/asg.png" alt="EC2 Auto Scaling">
+                                <div><strong>Training ASG</strong><span>1–6 · SQS consumer</span></div>
+                            </div>
+                        </div>
+                        <div class="voice-data">
+                            <div class="voice-node">
+                                <img src="../assets/icons/rds.png" alt="Amazon RDS PostgreSQL">
+                                <div><strong>PostgreSQL RDS</strong><span>Private · encrypted · project state</span></div>
+                            </div>
+                            <div class="voice-node">
+                                <img src="../assets/icons/s3.png" alt="Amazon S3">
+                                <div><strong>Private data S3</strong><span>Training · app · model artifacts</span></div>
+                            </div>
+                            <div class="voice-node">
+                                <img src="../assets/icons/sqs.png" alt="Amazon SQS">
+                                <div><strong>SQS FIFO + DLQ</strong><span>Ordered work · retry isolation</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="voice-lane voice-platform">
+                        <h3>Platform services</h3>
+                        <div class="voice-node">
+                            <img src="../assets/icons/ecr.png" alt="Amazon ECR">
+                            <div><strong>ECR</strong><span>Backend · inference · training images</span></div>
+                        </div>
+                        <div class="voice-node">
+                            <img src="../assets/icons/iam.png" alt="AWS IAM">
+                            <div><strong>IAM roles</strong><span>Instance and service access</span></div>
+                        </div>
+                        <div class="voice-node">
+                            <img src="../assets/icons/secrets.png" alt="AWS Secrets Manager">
+                            <div><strong>Secrets Manager</strong><span>DB and integration secrets</span></div>
+                        </div>
+                        <div class="voice-node">
+                            <img src="../assets/icons/cloudwatch.png" alt="Amazon CloudWatch">
+                            <div><strong>CloudWatch</strong><span>Logs · metrics · alarms</span></div>
+                        </div>
+                    </div>
+                </div>
+                <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0">
+                    Production topology: static UI delivery, host-routed API
+                    traffic, independent compute groups, private state and
+                    platform operations.
+                </p>
+            </div>
+
+            <div class="voice-grid">
+                <div class="voice-card">
+                    <h3>Static product delivery</h3>
+                    <p>CloudFront serves the React UI from a private S3 origin
+                        protected by Origin Access Control, not direct public
+                        object access.</p>
+                </div>
+                <div class="voice-card">
+                    <h3>Host-routed APIs</h3>
+                    <p>The HTTPS ALB maps backend, inference and training
+                        hostnames to separate target groups and ports.</p>
+                </div>
+                <div class="voice-card">
+                    <h3>Independent compute</h3>
+                    <p>Backend and inference ASGs scale on CPU; training scales
+                        from FIFO queue depth and can run up to six instances.</p>
+                </div>
+                <div class="voice-card">
+                    <h3>Durable work separation</h3>
+                    <p>PostgreSQL holds application state while private
+                        buckets hold training data, model files, imports,
+                        exports and downloadable artifacts.</p>
+                </div>
+            </div>
+
+            <h2>Model-generation workflow</h2>
+            <p>Training is intentionally asynchronous. The backend validates
+                and persists the project definition, publishes a work message,
+                and returns control to the UI. Training consumers then build
+                model artifacts and update status; the inference API can load a
+                completed model for a WAV-based voice test.</p>
+            <div class="diagram">
+                <div class="voice-flow">
+                    <div class="voice-step">
+                        <span class="voice-step-number">1 · Design</span>
+                        <strong>React voice assistant UI</strong>
+                        <span>Wake words, commands, nodes, variables and intents.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">2 · Submit</span>
+                        <strong>Backend FastAPI</strong>
+                        <span>Validate the project, persist state and publish training work.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">3 · Persist</span>
+                        <strong>PostgreSQL RDS</strong>
+                        <span>Project, user, version and status metadata.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">4 · Queue</span>
+                        <strong>SQS FIFO + DLQ</strong>
+                        <span>Ordered training messages with retry isolation.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">5 · Generate</span>
+                        <strong>Training ASG</strong>
+                        <span>Consume work and scale on FIFO visible and in-flight depth.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">6 · Store</span>
+                        <strong>Private S3</strong>
+                        <span>Training assets, logs, model files and export packages.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">7 · Verify</span>
+                        <strong>Inference FastAPI</strong>
+                        <span>Accept WAV input and evaluate the completed model.</span>
+                    </div>
+                    <div class="voice-step">
+                        <span class="voice-step-number">8 · Consume</span>
+                        <strong>React UI</strong>
+                        <span>Poll status, inspect logs and download the embedded model.</span>
+                    </div>
+                </div>
+                <p style="color:var(--muted);font-size:.88rem;margin:12px 0 0">
+                    Training remains asynchronous; request handling stays
+                    responsive while workers generate and store model artifacts.
+                </p>
+            </div>
+
+            <h2>Runtime topology and scaling</h2>
+            <div class="voice-table-wrap">
+                <table class="voice-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Deployment</th>
+                            <th>Scaling signal</th>
+                            <th>Responsibility</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Backend API</td>
+                            <td>Private EC2 Auto Scaling, port 80/8000 mapping</td>
+                            <td>CPU; 1 desired, up to 2</td>
+                            <td>Project CRUD, commands, user state, training submission, model download/export and logs</td>
+                        </tr>
+                        <tr>
+                            <td>Inference API</td>
+                            <td>Private EC2 Auto Scaling, port 81/8001 mapping</td>
+                            <td>CPU; 1 desired, up to 2</td>
+                            <td>WAV upload and trained-model voice evaluation</td>
+                        </tr>
+                        <tr>
+                            <td>Training API/consumer</td>
+                            <td>Private EC2 Auto Scaling, port 82/8002 mapping</td>
+                            <td>SQS visible + in-flight depth; 1 desired, up to 6</td>
+                            <td>Consume training work, generate acoustic/intent artifacts and update completion state</td>
+                        </tr>
+                        <tr>
+                            <td>PostgreSQL</td>
+                            <td>Private RDS subnet group, encrypted storage</td>
+                            <td>AWS managed instance capacity</td>
+                            <td>Projects, users, versions, command and session metadata</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Security and operational design</h2>
+            <ul>
+                <li><b>Network isolation:</b> public subnets contain edge
+                    ingress; application ASGs and RDS remain in private subnets.
+                    Security groups allow the ALB and bastion paths required by
+                    each service.</li>
+                <li><b>Identity:</b> Cognito/OIDC-capable modules support a
+                    hosted login flow and SSO federation; tokens are validated
+                    by backend and inference services.</li>
+                <li><b>Secrets and permissions:</b> instance profiles grant
+                    workload access to required AWS resources. Database and
+                    integration secrets are separated from service images.</li>
+                <li><b>Deployment:</b> launch templates install Docker, pull
+                    the current ECR image and run it with restart behavior.
+                    ASGs use rolling updates and health checks for replacement.</li>
+                <li><b>Observability:</b> CloudWatch application log groups,
+                    ASG metrics, ALB health, RDS performance insights and
+                    CloudWatch queue/depth scaling support operational triage.</li>
+                <li><b>Artifact control:</b> UI, training data and application
+                    data use separate private buckets; frontend downloads are
+                    mediated by backend APIs rather than public bucket URLs.</li>
+            </ul>
+
+            <h2>Outcomes</h2>
+            <ul>
+                <li>Created an environment reproducible from CDK and
+                    environment-specific deployment inputs.</li>
+                <li>Separated interactive APIs from long-running training so
+                    queue depth—not user traffic—drives compute growth.</li>
+                <li>Made backend, inference and training deploy and scale
+                    independently, with distinct container images and target
+                    groups.</li>
+                <li>Established a clear path from project definition to
+                    persisted model evidence, downloadable embedded artifacts
+                    and inference validation.</li>
+            </ul>
+
+            <h2>Technologies</h2>
+            <div class="chips">
+                <span class="chip">AWS CDK (TypeScript)</span>
+                <span class="chip">CloudFront OAC</span>
+                <span class="chip">S3</span>
+                <span class="chip">ALB</span>
+                <span class="chip">EC2 Auto Scaling</span>
+                <span class="chip">ECR</span>
+                <span class="chip">FastAPI</span>
+                <span class="chip">Python</span>
+                <span class="chip">PostgreSQL 17</span>
+                <span class="chip">SQLAlchemy</span>
+                <span class="chip">Alembic</span>
+                <span class="chip">SQS FIFO + DLQ</span>
+                <span class="chip">Cognito / OIDC</span>
+                <span class="chip">IAM</span>
+                <span class="chip">ACM</span>
+                <span class="chip">Secrets Manager</span>
+                <span class="chip">CloudWatch</span>
+            </div>
+
+            <div class="pn">
+                <a href="adaptive-ml-cloud.html">&larr; Adaptive ML Cloud Platform</a>
+                <a href="deepcraft-ai-hub.html">DEEPCRAFT AI Hub: Git-Driven Static Delivery &rarr;</a>
+            </div>
+        </div>
+
+        <footer>
+            <div class="wrap">&copy; Alexander Rayev. Project descriptions
+                are generalised and illustrative; no internal screenshots,
+                hostnames or identifiers are shown. AWS Architecture Icons
+                &copy; Amazon Web Services, used for diagrams.</div>
+        </footer>
+    </body>
+</html>
