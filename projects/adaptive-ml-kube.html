@@ -136,6 +136,98 @@
       background: #1e3a8a !important;
       color: #bfdbfe !important;
     }
+    .amk-production-grid {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr) 210px;
+      gap: 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 16px 0 8px;
+    }
+    .amk-production-lane {
+      min-width: 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+      padding: 12px;
+    }
+    .amk-production-lane h3,
+    .amk-vpc-title {
+      margin: 0 0 10px;
+      color: #1d4ed8;
+      font-size: .9rem;
+      text-align: center;
+    }
+    .amk-production-node {
+      min-height: 82px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      align-items: center;
+      gap: 9px;
+      margin: 8px 0;
+      padding: 8px;
+    }
+    .amk-production-node img {
+      width: 40px;
+      height: 40px;
+    }
+    .amk-production-node strong,
+    .amk-production-node span {
+      display: block;
+    }
+    .amk-production-node strong {
+      font-size: .86rem;
+    }
+    .amk-production-node span {
+      margin-top: 3px;
+      color: #475569;
+      font-size: .76rem;
+      line-height: 1.25;
+    }
+    .amk-vpc {
+      min-width: 0;
+    }
+    .amk-alb-node {
+      min-height: 74px;
+    }
+    .amk-service-grid,
+    .amk-data-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .amk-service-grid .amk-production-node,
+    .amk-data-grid .amk-production-node {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      text-align: center;
+    }
+    .amk-production-caption {
+      color: #64748b;
+      font-size: .88rem;
+      margin: 12px 0 0;
+    }
+    @media (max-width: 900px) {
+      .amk-production-grid {
+        grid-template-columns: 1fr;
+      }
+      .amk-service-grid,
+      .amk-data-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 620px) {
+      .amk-service-grid,
+      .amk-data-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
     </head>
     <body>
@@ -495,6 +587,118 @@
                     EKS / on-prem GitOps deployments and the ~9 MB single-binary
                     Go installer.</figcaption>
             </figure>
+
+            <h2>Production AWS architecture</h2>
+            <p>For enterprise deployments, AMK uses AWS-hosted Kubernetes plus
+                the same declarative control plane delivered to customer
+                clusters. The production view separates identity and ingress,
+                private EKS workloads, and the operational/data dependencies
+                required to run the ML platform reliably.</p>
+            <div class="diagram"
+                aria-label="AMK production AWS architecture">
+                <div class="amk-production-grid">
+                    <div class="amk-production-lane">
+                        <h3>Edge and identity</h3>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/cloudfront.png"
+                                alt="Amazon CloudFront">
+                            <div><strong>CloudFront</strong><span>HTTPS edge
+                                    delivery</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/alb.png"
+                                alt="Application Load Balancer">
+                            <div><strong>Application Load Balancer</strong><span>Host-routed
+                                    cluster ingress</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/acm.png"
+                                alt="AWS Certificate Manager">
+                            <div><strong>ACM + TLS</strong><span>Managed
+                                    certificates</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/iam.png"
+                                alt="AWS IAM">
+                            <div><strong>IAM / OIDC</strong><span>Workload
+                                    identity and platform SSO</span></div>
+                        </div>
+                    </div>
+
+                    <div class="amk-vpc">
+                        <h3 class="amk-vpc-title">Amazon VPC · private Multi-AZ workload plane</h3>
+                        <div class="amk-production-node amk-alb-node">
+                            <img src="../assets/icons/asg.png"
+                                alt="Amazon EKS">
+                            <div><strong>Amazon EKS</strong><span>Managed Kubernetes control plane · private worker subnets</span></div>
+                        </div>
+                        <div class="amk-service-grid">
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/asg.png"
+                                    alt="Kubernetes workloads">
+                                <div><strong>Edge / auth proxy</strong><span>Nginx 1.25 · auth-login · OAuth2/OIDC</span></div>
+                            </div>
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/asg.png"
+                                    alt="Kubeflow workloads">
+                                <div><strong>ML platform</strong><span>Kubeflow · Elyra · Katib · Jupyter</span></div>
+                            </div>
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/asg.png"
+                                    alt="GitOps and workflow workloads">
+                                <div><strong>GitOps / workflows</strong><span>Argo CD · Argo Workflows · Istio</span></div>
+                            </div>
+                        </div>
+                        <div class="amk-data-grid">
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/rds.png"
+                                    alt="Amazon RDS PostgreSQL">
+                                <div><strong>Platform database</strong><span>MLflow / control-plane metadata</span></div>
+                            </div>
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/s3.png"
+                                    alt="Amazon S3">
+                                <div><strong>Artifacts / datasets</strong><span>Pipeline outputs · cached archives</span></div>
+                            </div>
+                            <div class="amk-production-node">
+                                <img src="../assets/icons/ecr.png"
+                                    alt="Amazon ECR">
+                                <div><strong>ECR</strong><span>Internal platform and ML images</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="amk-production-lane">
+                        <h3>Operations</h3>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/cdk.png"
+                                alt="AWS CDK">
+                            <div><strong>AWS CDK / IaC</strong><span>Declarative infrastructure</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/cloudwatch.png"
+                                alt="Amazon CloudWatch">
+                            <div><strong>CloudWatch</strong><span>Logs · metrics · alarms</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/secrets.png"
+                                alt="AWS Secrets Manager">
+                            <div><strong>Secrets Manager</strong><span>Credentials and platform secrets</span></div>
+                        </div>
+                        <div class="amk-production-node">
+                            <img src="../assets/icons/asg.png"
+                                alt="Prometheus and Grafana">
+                            <div><strong>Prometheus / Grafana</strong><span>Cluster and workload observability</span></div>
+                        </div>
+                    </div>
+                </div>
+                <figcaption class="amk-production-caption">
+                    Production AWS target: public edge delivery into private
+                    Amazon EKS workloads, with GitOps, ML services, artifact
+                    storage, identity and observability separated by
+                    responsibility.
+                </figcaption>
+            </div>
 
             <h2>How the Single-Binary Installer Works</h2>
             <p>Running <code>amk --command create</code> executes a
