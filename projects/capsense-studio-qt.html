@@ -18,6 +18,9 @@
     .tour-card.is-fullscreen { position: fixed; inset: 0; z-index: 99999; width: 100vw; height: 100vh; border: none; border-radius: 0; background: rgba(15,23,42,.94); display:flex; flex-direction:column; justify-content:center; align-items:center; padding:24px; box-sizing:border-box; cursor:zoom-out; }
     .tour-card.is-fullscreen img { max-width:94vw; max-height:82vh; width:auto; height:auto; object-fit:contain; border:none; border-radius:8px; background:transparent; box-shadow:0 20px 40px rgba(0,0,0,.45); }
     .tour-card.is-fullscreen figcaption { color:#f8fafc; max-width:820px; text-align:center; margin-top:12px; }
+    .core-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0 20px; }
+    .core-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; background: #fff; }
+    .core-card h3 { margin-top: 0; }
     @media (max-width: 600px) {
       header.site .wrap { align-items: flex-start; }
       header.site nav { width: 100%; display: flex; flex-wrap: wrap; gap: 8px 14px; }
@@ -104,8 +107,110 @@
         <text x="456" y="242" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#64748b">Threshold writes return to the target as command frames</text>
       </svg>
     </div>
-    <figcaption>Telemetry is decoded against the generated register map at about 20 frames per second.</figcaption>
+    <figcaption>Telemetry is decoded incrementally against the generated register map as frames arrive.</figcaption>
   </figure>
+
+  <h2>C++ core and real-time constraints</h2>
+  <p>The C++ core separates I/O and parsing from QML presentation so that a busy bridge or slow toolchain cannot freeze the tuning workspace. The design favors bounded, deterministic behavior on the live path and explicit state transitions for discovery, connection and recovery.</p>
+
+  <figure class="diagram" aria-label="C++ threading and latency model">
+    <div class="capsense-svg-wrap">
+      <svg viewBox="0 0 920 360" width="920" height="360" role="img" aria-labelledby="thread-title thread-desc">
+        <title id="thread-title">C++ core threading and latency model</title>
+        <desc id="thread-desc">The GUI thread remains presentation-only while transport, parsing and toolchain work execute independently. Immutable snapshots update the UI with bounded queues and watchdog timeouts.</desc>
+        <defs>
+          <marker id="thread-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#475569"/></marker>
+        </defs>
+        <rect x="16" y="36" width="888" height="86" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="460" y="60" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#1e40af">Qt GUI thread — presentation and user intent</text>
+        <rect x="48" y="78" width="198" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="147" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">QML bindings</text>
+        <rect x="258" y="78" width="198" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="357" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">parameter views</text>
+        <rect x="468" y="78" width="198" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="567" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">chart snapshots</text>
+        <rect x="678" y="78" width="198" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="777" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">bounded UI updates</text>
+
+        <line x1="460" y1="122" x2="460" y2="150" stroke="#475569" stroke-width="1.5" marker-end="url(#thread-arrow)"/>
+        <rect x="16" y="154" width="888" height="112" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+        <text x="460" y="178" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#166534">C++ worker threads — no blocking work on the GUI thread</text>
+        <rect x="42" y="192" width="248" height="54" rx="7" fill="#fff" stroke="#4ade80"/><text x="166" y="214" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Transport worker</text><text x="166" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">serial / EzI2C I/O · cancellation</text>
+        <rect x="336" y="192" width="248" height="54" rx="7" fill="#fff" stroke="#4ade80"/><text x="460" y="214" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Protocol worker</text><text x="460" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">incremental frame parse · decode</text>
+        <rect x="630" y="192" width="248" height="54" rx="7" fill="#fff" stroke="#4ade80"/><text x="754" y="214" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Toolchain worker</text><text x="754" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">generate · build · program</text>
+
+        <line x1="166" y1="266" x2="166" y2="300" stroke="#475569" stroke-width="1.5" marker-end="url(#thread-arrow)"/>
+        <line x1="460" y1="266" x2="460" y2="300" stroke="#475569" stroke-width="1.5" marker-end="url(#thread-arrow)"/>
+        <line x1="754" y1="266" x2="754" y2="300" stroke="#475569" stroke-width="1.5" marker-end="url(#thread-arrow)"/>
+        <rect x="42" y="304" width="248" height="38" rx="7" fill="#fefce8" stroke="#facc15"/><text x="166" y="327" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#854d0e">preallocated ring buffers / fixed frame pool</text>
+        <rect x="336" y="304" width="248" height="38" rx="7" fill="#fefce8" stroke="#facc15"/><text x="460" y="327" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#854d0e">bounded queue / latest-state snapshot</text>
+        <rect x="630" y="304" width="248" height="38" rx="7" fill="#fefce8" stroke="#facc15"/><text x="754" y="327" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#854d0e">ack / timeout / reconnect watchdog</text>
+      </svg>
+    </div>
+    <figcaption>Responsiveness is preserved by moving I/O and subprocess work off the GUI thread and publishing bounded snapshots for rendering.</figcaption>
+  </figure>
+
+  <div class="core-grid">
+    <section class="core-card">
+      <h3>Deterministic memory</h3>
+      <p>Live telemetry is constrained to fixed-size frame and sensor structures. Preallocated receive buffers and bounded queues avoid hot-path heap churn, while chart consumers receive stable snapshots rather than mutable cross-thread state.</p>
+    </section>
+    <section class="core-card">
+      <h3>Protocol handling</h3>
+      <p>A byte-oriented state machine resumes parsing across arbitrary serial read boundaries. It validates synchronisation, payload length, checksums and sequence/status fields before publishing a register-map update or surfacing a protocol fault.</p>
+    </section>
+    <section class="core-card">
+      <h3>Latency and backpressure</h3>
+      <p>Transport read-ahead is bounded, stale telemetry is dropped or coalesced, and command writes use acknowledgements and timeouts. The UI should remain responsive to the latest valid target state rather than waiting behind a stalled queue.</p>
+    </section>
+  </div>
+
+  <h2>Hardware-in-the-loop validation</h2>
+  <p>Validation is performed on physical target boards rather than by testing protocol and visualisation logic in isolation. A board test matrix exercises both connection transports, supported sensing modes and parameter boundaries, then compares live behavior with expected target state and repeated-run measurements.</p>
+
+  <figure class="diagram" aria-label="Hardware-in-the-loop validation loop">
+    <div class="capsense-svg-wrap">
+      <svg viewBox="0 0 920 310" width="920" height="310" role="img" aria-labelledby="hil-title hil-desc">
+        <title id="hil-title">Hardware-in-the-loop validation loop</title>
+        <desc id="hil-desc">Requirements and test cases drive software builds, flashing onto target boards, probe stimulation, telemetry capture and defect analysis.</desc>
+        <defs>
+          <marker id="hil-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#475569"/></marker>
+        </defs>
+        <rect x="16" y="36" width="888" height="90" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="460" y="62" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#1e40af">Validation inputs</text>
+        <rect x="48" y="78" width="210" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="153" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">SDP and functional requirements</text>
+        <rect x="270" y="78" width="210" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="375" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">unit and integration cases</text>
+        <rect x="492" y="78" width="210" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="597" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">board / sensor matrix</text>
+        <rect x="714" y="78" width="160" height="32" rx="6" fill="#fff" stroke="#60a5fa"/><text x="794" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#0f172a">test records</text>
+
+        <line x1="460" y1="126" x2="460" y2="154" stroke="#475569" stroke-width="1.5" marker-end="url(#hil-arrow)"/>
+        <rect x="16" y="158" width="888" height="116" rx="12" fill="#f0fdf4" stroke="#86efac"/>
+        <text x="460" y="182" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#166534">Target-board execution and evidence</text>
+        <rect x="42" y="196" width="180" height="58" rx="7" fill="#fff" stroke="#4ade80"/><text x="132" y="219" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Build / flash</text><text x="132" y="238" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">CAPSENSE firmware</text>
+        <line x1="222" y1="225" x2="248" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#hil-arrow)"/>
+        <rect x="248" y="196" width="180" height="58" rx="7" fill="#fff" stroke="#4ade80"/><text x="338" y="219" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Stimulate</text><text x="338" y="238" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">touch · motion · noise</text>
+        <line x1="428" y1="225" x2="454" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#hil-arrow)"/>
+        <rect x="454" y="196" width="180" height="58" rx="7" fill="#fff" stroke="#4ade80"/><text x="544" y="219" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Capture</text><text x="544" y="238" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">UART / EzI2C telemetry</text>
+        <line x1="634" y1="225" x2="660" y2="225" stroke="#475569" stroke-width="1.5" marker-end="url(#hil-arrow)"/>
+        <rect x="660" y="196" width="218" height="58" rx="7" fill="#fff" stroke="#4ade80"/><text x="769" y="219" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="700" fill="#0f172a">Verify / diagnose</text><text x="769" y="238" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#475569">threshold · SNR · recovery</text>
+
+        <path d="M769 254V282H132V254" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#hil-arrow)"/>
+        <text x="460" y="298" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" fill="#64748b">Defects feed root-cause analysis and corrective actions into the next build</text>
+      </svg>
+    </div>
+    <figcaption>Representative HIL flow: requirements and test cases connect to real-board stimulation, data capture and defect correction.</figcaption>
+  </figure>
+
+  <div class="core-grid">
+    <section class="core-card">
+      <h3>Board coverage</h3>
+      <p>Representative kits span CSD buttons/sliders, CSX touchpads and proximity sensing, with testing across bridges and target clock/baud configurations.</p>
+    </section>
+    <section class="core-card">
+      <h3>Negative conditions</h3>
+      <p>Disconnect and reconnect paths, malformed or truncated frames, unsupported register layouts and toolchain failures are exercised to confirm bounded recovery and actionable status.</p>
+    </section>
+    <section class="core-card">
+      <h3>Verification evidence</h3>
+      <p>Unit tests cover parsing and parameter guards; integration tests cover transport and generated design flows; on-target runs retain repeatable captures for SNR, timing and defect analysis.</p>
+    </section>
+  </div>
 
   <h2>Product Tour</h2>
   <p>Click a capture to inspect it full screen; press <code>Esc</code> or click again to return.</p>
@@ -120,6 +225,7 @@
     <li>A single application covers the full tuning loop: discover, design, tune and deploy.</li>
     <li>Verified tuning on real hardware over UART and EzI2C transports.</li>
     <li>Probe discovery and stream detection run off the GUI thread, keeping the interface responsive.</li>
+    <li>Target-board validation combines unit and integration coverage with live HIL probes, SNR checks and recovery tests.</li>
   </ul>
 <h2>Related Infineon resources</h2><p>Public, official pages for the technology this tool works with:</p><ul><li><a href="https://www.infineon.com/products/microcontroller/sensing-controller" target="_blank" rel="noopener">Sensing controllers: CAPSENSE&trade; capacitive sensing</a></li><li><a href="https://www.infineon.com/design-resources/development-tools/configuration/capsense-controllers-configuration-tools" target="_blank" rel="noopener">CAPSENSE&trade; configuration tools</a> and <a href="https://www.infineon.com/design-resources/embedded-software/code-examples/capsense-controllers-code-examples" target="_blank" rel="noopener">code examples</a></li><li><a href="https://www.infineon.com/design-resources/development-tools/sdk/modustoolbox-software" target="_blank" rel="noopener">ModusToolbox&trade; software</a></li><li><a href="https://community.infineon.com/t5/CAPSENSE-MagSense/bd-p/sensingtechnologies" target="_blank" rel="noopener">CAPSENSE&trade; developer community</a></li></ul>
 <h3>CAPSENSE&trade; kits</h3><ul><li><a href="https://www.infineon.com/evaluation-board/CY8CPROTO-041TP" target="_blank" rel="noopener">CY8CPROTO-041TP</a>: PSOC&trade; 4100T Plus prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-041S-MAX" target="_blank" rel="noopener">CY8CKIT-041S-MAX</a>: PSOC&trade; 4100S Max pioneer kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-040T" target="_blank" rel="noopener">CY8CKIT-040T</a>: PSOC&trade; 4000T evaluation kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-149" target="_blank" rel="noopener">CY8CKIT-149</a>: PSOC&trade; 4100S Plus prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-145-40XX" target="_blank" rel="noopener">CY8CKIT-145-40XX</a>: PSOC&trade; 4000S CAPSENSE&trade; prototyping kit</li><li><a href="https://www.infineon.com/evaluation-board/CY3280-MBR3" target="_blank" rel="noopener">CY3280-MBR3</a>: CAPSENSE&trade; MBR3 kit</li><li><a href="https://www.infineon.com/evaluation-board/CY8CKIT-024" target="_blank" rel="noopener">CY8CKIT-024</a>: CAPSENSE&trade; proximity shield and <a href="https://www.infineon.com/evaluation-board/CY8CKIT-022" target="_blank" rel="noopener">CY8CKIT-022</a>: liquid-level sensing shield</li></ul>
