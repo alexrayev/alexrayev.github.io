@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>TPS-Sensor-Journey: Multi-Sensor Test &amp; Simulation Harness
+            | Alexander Rayev</title>
+        <meta name="description"
+            content="A deterministic Kubernetes test and simulation harness for multi-sensor journeys, communications failover, drift testing and verification evidence.">
+        <link rel="stylesheet" href="../assets/style.css">
+        <style>
+            .tps-tour-grid {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                align-items: start;
+                gap: 14px;
+                margin: 16px 0 8px;
+            }
+            .tps-tour-card {
+                grid-column: span 2;
+                align-self: start;
+                margin: 0;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                overflow: hidden;
+                background: var(--card);
+                cursor: zoom-in;
+                transition: box-shadow .2s ease;
+            }
+            .tps-tour-card:nth-child(n+4) {
+                grid-column: span 3;
+            }
+            .tps-tour-card:hover {
+                box-shadow: 0 6px 18px rgba(15, 23, 42, .12);
+            }
+            .tps-tour-card img {
+                width: 100%;
+                aspect-ratio: 16 / 9;
+                object-fit: cover;
+                object-position: top;
+                display: block;
+                border-bottom: 1px solid var(--line);
+                background: #10171a;
+            }
+            .tps-tour-card figcaption {
+                padding: 10px 12px 12px;
+                font-size: .86rem;
+                line-height: 1.35;
+                color: var(--muted);
+            }
+            .tps-tour-badge {
+                display: inline-block;
+                margin-bottom: 6px;
+                padding: 2px 7px;
+                border-radius: 4px;
+                background: var(--chip);
+                color: var(--chipfg);
+                font-size: .72rem;
+                font-weight: 700;
+                letter-spacing: .04em;
+                text-transform: uppercase;
+            }
+            @media (max-width: 800px) {
+                .tps-tour-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .tps-tour-card,
+                .tps-tour-card:nth-child(n+4) {
+                    grid-column: span 1;
+                }
+                .tps-tour-card:last-child {
+                    grid-column: 1 / -1;
+                }
+            }
+            @media (max-width: 520px) {
+                .tps-tour-grid {
+                    grid-template-columns: 1fr;
+                }
+                .tps-tour-card,
+                .tps-tour-card:nth-child(n+4),
+                .tps-tour-card:last-child {
+                    grid-column: auto;
+                }
+            }
+            .tps-tour-card.is-fullscreen {
+                position: fixed;
+                inset: 0;
+                z-index: 99999;
+                width: 100vw;
+                height: 100vh;
+                border: none;
+                border-radius: 0;
+                background: rgba(15, 23, 42, .94);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                cursor: zoom-out;
+            }
+            .tps-tour-card.is-fullscreen img {
+                width: auto;
+                aspect-ratio: auto;
+                max-width: 94vw;
+                height: auto;
+                max-height: 82vh;
+                object-fit: contain;
+                border: none;
+                border-radius: 8px;
+                background: transparent;
+                box-shadow: 0 20px 40px rgba(0, 0, 0, .45);
+            }
+            .tps-tour-card.is-fullscreen figcaption {
+                max-width: 820px;
+                margin-top: 12px;
+                color: #f8fafc;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <header class="site">
+            <div class="wrap">
+                <a class="brand" href="../index.html">Alexander Rayev</a>
+                <nav aria-label="Main">
+                    <a href="../index.html#projects">Projects</a>
+                    <a href="../index.html#experience">Experience</a>
+                    <a href="../index.html#patents">Patents</a>
+                    <a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a>
+                    <a href="../index.html#contact">Contact</a>
+                </nav>
+            </div>
+        </header>
+
+        <div class="wrap page">
+            <div class="crumbs">
+                <a href="../index.html">Home</a> &rsaquo;
+                <a href="../index.html#projects">Projects</a>
+            </div>
+
+            <h1>TPS-Sensor-Journey: Multi-Sensor Test &amp; Simulation Harness</h1>
+            <p class="tag">A Simulation &amp; Verification portfolio project
+                for testing sensor journeys, Base Station decision logic,
+                communications failover and bounded fleet behavior.</p>
+
+            <div class="meta">
+                <div><b>Theme</b>Simulation &amp; Verification</div>
+                <div><b>Role</b>Architect and implementation lead</div>
+                <div><b>Domain</b>Systems IV&amp;V and tactical communications</div>
+                <div><b>Scale</b>1 to 5,000 deterministic virtual households</div>
+            </div>
+
+            <h2>The challenge</h2>
+            <p>Defense and mission-critical teams need repeatable test
+                infrastructure that can exercise state transitions, fault
+                handling and cross-component decisions without waiting for
+                scarce hardware or an external environment. The challenge was
+                to provide a realistic but bounded software test platform:
+                virtual sensor observations enter a Base Station decision
+                path, communications faults alter delivery behavior, and the
+                resulting fleet evidence can be compared across runs.</p>
+
+            <h2>What I built</h2>
+            <ul>
+                <li>A FastAPI control plane and separate Python simulator
+                    worker that process typed <code>TestSuiteRun</code>
+                    Kubernetes custom resources.</li>
+                <li>Sensor-specific synthetic journeys for entry, motion,
+                    glassbreak, temperature, water, panic, smoke/CO and siren
+                    devices.</li>
+                <li>Deterministic Base Station decisions for alarms, siren
+                    outputs, cloud delivery, optional monitoring dispatch and
+                    mobile notifications.</li>
+                <li>Wi-Fi loss with LTE backup failover and complete outage
+                    drift-failure behavior, represented explicitly in ordered
+                    run traces.</li>
+                <li>Fleet summaries and bounded representative traces for
+                    1 to 5,000 virtual households, avoiding unbounded
+                    Kubernetes status documents.</li>
+                <li>Namespaced API and worker service accounts with separate
+                    least-privilege RBAC, non-root containers and
+                    resource controls.</li>
+            </ul>
+
+            <h2>Target architecture</h2>
+            <p>The target design separates orchestration, execution, the
+                system under test and verification evidence. A parity gate
+                compares virtual and physical-in-the-loop evidence before a
+                release verdict is produced.</p>
+            <figure class="diagram arch-fig">
+                <img src="../assets/tps-sensor-journey/target-architecture.svg"
+                    alt="TPS four-tier target architecture showing control plane, execution and drift engine, system under test, and observability and analysis tiers."
+                    loading="lazy">
+                <figcaption>Four-tier target architecture: control plane,
+                    virtual/HIL execution, Base Station and communications
+                    paths, then trace, metrics, triage and verdict
+                    analysis.</figcaption>
+            </figure>
+
+            <h2>Local Kubernetes implementation</h2>
+            <p>The running prototype uses Kind and separate TPS API and worker
+                deployments. Prometheus scrapes bounded-cardinality application
+                metrics; Grafana presents system, test-analytics and sensor
+                views. Kubernetes port-forwards keep all services local to the
+                development workstation.</p>
+            <figure class="diagram arch-fig">
+                <img src="../assets/tps-sensor-journey/local-deployment.svg"
+                    alt="Local Kind deployment architecture for the TPS control plane, simulator worker, CRD, Prometheus and Grafana."
+                    loading="lazy">
+                <figcaption>Local deployment view for the FastAPI control
+                    plane, simulator worker, TestSuiteRun CRD and
+                    observability stack.</figcaption>
+            </figure>
+
+            <h2>AWS deployment architecture</h2>
+            <p>This production target deploys the TPS control plane and
+                simulation/HIL workloads on Amazon EKS across private
+                Multi-AZ subnets. Public users enter through CloudFront and
+                WAF, then reach private services through an Application Load
+                Balancer. AWS managed services provide durable runs, evidence
+                retention, secrets, workload identity and operational
+                telemetry; the architecture does not expose Kubernetes
+                nodes or HIL traffic directly to the internet.</p>
+            <figure class="diagram arch-fig">
+                <img src="../assets/tps-sensor-journey/aws-deployment.svg"
+                    alt="AWS target deployment architecture for TPS-Sensor-Journey with CloudFront, WAF, ALB, Amazon EKS, SQS, RDS PostgreSQL, S3, ECR, IAM Roles for Service Accounts, Secrets Manager and CloudWatch."
+                    loading="lazy">
+                <figcaption>Production AWS target: edge protection and TLS,
+                    private Amazon EKS workloads, durable run and evidence
+                    services, and workload-scoped security and
+                    observability.</figcaption>
+            </figure>
+            <ul>
+                <li><b>Ingress:</b> CloudFront, WAF, ACM and an internal
+                    Application Load Balancer restrict public access while
+                    preserving TLS and edge filtering.</li>
+                <li><b>Compute:</b> Amazon EKS runs the FastAPI control plane,
+                    Python worker, C++ virtual HIL node and Prometheus/Grafana
+                    services in private subnets across multiple
+                    Availability Zones.</li>
+                <li><b>Run orchestration:</b> SQS accepts durable run requests,
+                    worker consumers implement bounded concurrency and retry
+                    behavior, and the dead-letter queue isolates repeated
+                    failures.</li>
+                <li><b>Durable data:</b> PostgreSQL RDS stores run state and
+                    bounded traces; S3 stores versioned protocol, calibration
+                    and HIL evidence; ECR provides immutable application
+                    images.</li>
+                <li><b>Security:</b> IAM Roles for Service Accounts provide
+                    pod-scoped AWS permissions; Secrets Manager handles
+                    database and integration credentials; network policies and
+                    security groups restrict east-west and external
+                    traffic.</li>
+                <li><b>Operations:</b> CloudWatch collects EKS, application
+                    and infrastructure telemetry; Prometheus and Grafana
+                    provide TPS test analytics and parity dashboards.</li>
+            </ul>
+
+            <h2>Formal contracts and security boundaries</h2>
+            <ul>
+                <li>The run manifest defines scenario, household scale,
+                    sensor inventory, firmware label, settings and network
+                    fault profile.</li>
+                <li>The CRD status separates run state, aggregate fleet
+                    outcomes and a single representative household trace.</li>
+                <li>The API only creates and lists run resources; the worker
+                    only reads pending runs and patches status.</li>
+                <li>Metric labels are deliberately bounded; household and
+                    device identifiers remain outside Prometheus labels.</li>
+            </ul>
+
+            <h2>Verification and observability</h2>
+            <p>Run results expose deterministic pass/fail verdicts, ordered
+                event traces and aggregate counts. Prometheus and Grafana
+                provide system health and test analytics, including submitted
+                runs, completed runs, simulated events and sensor inventory.
+                Synthetic elapsed times establish ordering and are not
+                presented as measured device or network latency.</p>
+
+            <h2>Realism and scope</h2>
+            <p>This is an implemented software HIL-style simulation, not a
+                claim of a physical-device, firmware, RF or measured-latency
+                laboratory. The C++ virtual sensor node and Python control
+                plane communicate over TCP but do not contact physical
+                devices or initiate real dispatch. Synthetic elapsed times
+                establish ordering and are not measured product or HIL
+                timing evidence.</p>
+
+            <h2>C++/Python HIL nodes</h2>
+            <p>A C++17 virtual sensor node now emits length-prefixed binary
+                TCP frames containing JSON sensor observations. The TPS
+                control plane runs a TCP bridge, validates the frame, compares
+                the observed state with the same Python sensor model used for
+                live readings and returns <code>PASS</code> or
+                <code>DRIFT_DETECTED</code>. The latest parity result is
+                available through <code>/api/hil/status</code>, with Prometheus
+                counters for received frames and parity verdicts.</p>
+            <p>C++ demonstrates a real polyglot integration boundary: the
+                sensor node uses C++17 while FastAPI and state comparison remain
+                in Python. It exercises binary framing and TCP networking more
+                naturally than another Python client and validates that the
+                protocol is language-independent. The C++ node can later be
+                replaced or extended by real firmware or a physical HIL rack
+                while retaining the Python model as the deterministic
+                expected-state baseline.</p>
+            <ul>
+                <li>Length-prefixed frame protocol with a TPS magic header and
+                    bounded 64 KB payload.</li>
+                <li>C++ node deployment in the TPS Kind cluster with TCP retries
+                    and deterministic entry-sensor parity frames every 30 seconds.</li>
+                <li>FastAPI HTTP parity endpoint for direct JSON comparison and
+                    a raw TCP bridge for the C++ node.</li>
+                <li>Shared Python sensor-state model provides the parity
+                    baseline; no proprietary hardware or firmware is simulated.</li>
+            </ul>
+
+            <h2>Product Tour</h2>
+            <p>The TPS simulator combines scenario setup, sensor configuration,
+                product-informed catalog data, run inspection and observability
+                in one local-first workflow. Click a capture to inspect it full
+                screen; press <code>Esc</code> or click again to return.</p>
+            <div class="tps-tour-grid">
+                <figure class="tps-tour-card">
+                    <img src="./images/tps-1.bmp"
+                        alt="TPS Sensor Journey Simulator test setup screen"
+                        loading="lazy">
+                    <figcaption><span class="tps-tour-badge">01 · Setup</span><br><strong>Configure a journey:</strong>
+                        Choose scenario, firmware, scale and network faults,
+                        then submit the deterministic run.</figcaption>
+                </figure>
+                <figure class="tps-tour-card">
+                    <img src="./images/tps-2.bmp"
+                        alt="TPS virtual household and sensor configuration"
+                        loading="lazy">
+                    <figcaption><span class="tps-tour-badge">02 · Configure</span><br><strong>Virtual sensor profile:</strong>
+                        Review manufacturer facts and set each sensor's
+                        supported stimuli and virtual parameters.</figcaption>
+                </figure>
+                <figure class="tps-tour-card">
+                    <img src="./images/tps-3.bmp"
+                        alt="TPS sensor catalog with product-informed sensor profiles"
+                        loading="lazy">
+                    <figcaption><span class="tps-tour-badge">03 · Catalog</span><br><strong>Product-informed models:</strong>
+                        Browse all sensor roles, published boundaries and
+                        manufacturer references.</figcaption>
+                </figure>
+                <figure class="tps-tour-card">
+                    <img src="./images/tps-4.bmp"
+                        alt="TPS recent TestSuiteRun resources and selected run trace"
+                        loading="lazy">
+                    <figcaption><span class="tps-tour-badge">04 · Runs</span><br><strong>Runs and trace evidence:</strong>
+                        Inspect verdict, inventory and the ordered
+                        representative sensor-journey trace.</figcaption>
+                </figure>
+                <figure class="tps-tour-card">
+                    <img src="./images/tps-5.bmp"
+                        alt="TPS monitoring tab with embedded Grafana system dashboard"
+                        loading="lazy">
+                    <figcaption><span class="tps-tour-badge">05 · Observe</span><br><strong>Embedded observability:</strong>
+                        View TPS, Kind and test-analytics dashboards through
+                        the integrated Grafana panels.</figcaption>
+                </figure>
+            </div>
+
+            <h2>Outcomes</h2>
+            <ul>
+                <li>Provides a reusable software IV&amp;V harness for
+                    communications failover, decision logic and fleet-scale
+                    scenario execution.</li>
+                <li>Models the trace from sensor observation through Base
+                    Station action, cloud/monitoring delivery and notification.</li>
+                <li>Separates control, execution, security and observability
+                    concerns with explicit data contracts.</li>
+                <li>Creates a practical bridge between simulation and future
+                    physical HIL racks through a tested C++ framing and parity
+                    boundary.</li>
+            </ul>
+
+            <h2>Technologies</h2>
+            <div class="chips">
+                <span class="chip">Python</span>
+                <span class="chip">FastAPI</span>
+                <span class="chip">Kubernetes CRDs</span>
+                <span class="chip">Kind</span>
+                <span class="chip">Namespaced RBAC</span>
+                <span class="chip">Prometheus</span>
+                <span class="chip">Grafana</span>
+                <span class="chip">Docker</span>
+                <span class="chip">C++17</span>
+                <span class="chip">TCP framing</span>
+                <span class="chip">HIL parity</span>
+            </div>
+
+            <div class="pn">
+                <a href="rational-ai.html">&larr; Rational AI</a>
+                <a href="controller-configuration-gui.html">McKinley Dynamic
+                    Rendering Engine &rarr;</a>
+            </div>
+        </div>
+
+        <footer>
+            <div class="wrap">&copy; Alexander Rayev. Project descriptions
+                are generalised and illustrative; no internal screenshots,
+                hostnames or identifiers are shown.</div>
+        </footer>
+        <script>
+        document.addEventListener('click', function (event) {
+          const card = event.target.closest('.tps-tour-card');
+          if (!card) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const fullscreen = card.classList.toggle('is-fullscreen');
+          document.body.style.overflow = fullscreen ? 'hidden' : '';
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key !== 'Escape') return;
+          const card = document.querySelector('.tps-tour-card.is-fullscreen');
+          if (!card) return;
+          card.classList.remove('is-fullscreen');
+          document.body.style.overflow = '';
+        });
+        </script>
+    </body>
+</html>

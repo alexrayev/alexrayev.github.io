@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+  <title id="title">AWS deployment architecture for TPS-Sensor-Journey</title>
+  <desc id="desc">AWS production deployment with CloudFront, WAF, ALB, private EKS workloads, SQS, PostgreSQL RDS, S3, ECR, IAM, Secrets Manager and CloudWatch.</desc>
+  <rect width="1400" height="900" rx="18" fill="#fbfcfc"/>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="700" y="46" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1d1d">AWS Deployment Architecture</text>
+    <text x="700" y="74" text-anchor="middle" font-size="15" fill="#575352">Production target · private EKS workloads · durable run evidence · least-privilege AWS access</text>
+
+    <rect x="30" y="105" width="1340" height="720" rx="16" fill="#fff" stroke="#aab8c6" stroke-width="3"/>
+    <text x="60" y="134" font-size="16" font-weight="700" fill="#315d73">AWS Cloud</text>
+
+    <rect x="55" y="155" width="300" height="640" rx="14" fill="#eef4f8" stroke="#b9cad8" stroke-width="2"/>
+    <text x="205" y="188" text-anchor="middle" font-size="15" font-weight="700" fill="#315d73">Edge and administration</text>
+
+    <rect x="80" y="220" width="250" height="130" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <rect x="95" y="238" width="48" height="48" rx="6" fill="#8c4fff"/>
+    <circle cx="119" cy="262" r="15" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M119 247 V277 M104 262 H134 M109 252 C112 260,126 260,129 252 M109 272 C112 264,126 264,129 272" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <text x="155" y="253" font-size="14" font-weight="700" fill="#1d1d1d">CloudFront + WAF</text>
+    <text x="155" y="276" font-size="12" fill="#575352">TLS termination · DDoS filtering</text>
+    <text x="155" y="297" font-size="12" fill="#575352">authenticated API access</text>
+    <text x="205" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">EDGE DELIVERY</text>
+
+    <rect x="80" y="410" width="250" height="130" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <rect x="95" y="428" width="48" height="48" rx="6" fill="#8c4fff"/>
+    <circle cx="119" cy="452" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+    <circle cx="107" cy="440" r="4" fill="none" stroke="#fff" stroke-width="2"/>
+    <circle cx="131" cy="440" r="4" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M111 443 L116 448 M127 443 L122 448 M119 445 V458" fill="none" stroke="#fff" stroke-width="2"/>
+    <text x="155" y="443" font-size="14" font-weight="700" fill="#1d1d1d">Application Load Balancer</text>
+    <text x="155" y="466" font-size="12" fill="#575352">public HTTPS listener</text>
+    <text x="155" y="487" font-size="12" fill="#575352">routes to private EKS services</text>
+    <text x="205" y="520" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">PUBLIC INGRESS</text>
+
+    <rect x="80" y="600" width="250" height="130" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <rect x="95" y="618" width="48" height="48" rx="6" fill="#dd344c"/>
+    <rect x="107" y="630" width="24" height="24" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M112 639 L119 646 L126 637 M112 650 H126" fill="none" stroke="#fff" stroke-width="2"/>
+    <text x="155" y="633" font-size="14" font-weight="700" fill="#1d1d1d">ACM certificates</text>
+    <text x="155" y="656" font-size="12" fill="#575352">TLS for managed endpoints</text>
+    <text x="155" y="677" font-size="12" fill="#575352">automated certificate renewal</text>
+    <text x="205" y="710" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">TLS SECURITY</text>
+
+    <rect x="380" y="155" width="600" height="640" rx="14" fill="#f6f8ed" stroke="#cad8a1" stroke-width="2"/>
+    <text x="680" y="188" text-anchor="middle" font-size="15" font-weight="700" fill="#657b20">Amazon VPC · private Multi-AZ workload plane</text>
+
+    <rect x="405" y="210" width="550" height="380" rx="12" fill="#f8fafc" stroke="#8ea6b4" stroke-width="2"/>
+    <text x="680" y="242" text-anchor="middle" font-size="15" font-weight="700" fill="#315d73">Amazon EKS · tps-system and monitoring</text>
+
+    <rect x="430" y="270" width="150" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="505" y="304" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">TPS API</text>
+    <text x="505" y="328" text-anchor="middle" font-size="12" fill="#575352">FastAPI · OIDC auth</text>
+    <text x="505" y="348" text-anchor="middle" font-size="12" fill="#575352">2+ pod replicas</text>
+
+    <rect x="620" y="270" width="150" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="695" y="304" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">Simulation worker</text>
+    <text x="695" y="328" text-anchor="middle" font-size="12" fill="#575352">Python fleet engine</text>
+    <text x="695" y="348" text-anchor="middle" font-size="12" fill="#575352">bounded concurrency</text>
+
+    <rect x="810" y="270" width="120" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="870" y="304" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">C++ HIL node</text>
+    <text x="870" y="328" text-anchor="middle" font-size="12" fill="#575352">TCP virtual sensor</text>
+    <text x="870" y="348" text-anchor="middle" font-size="12" fill="#575352">or external rack</text>
+
+    <rect x="430" y="405" width="150" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="505" y="439" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">HIL parity service</text>
+    <text x="505" y="463" text-anchor="middle" font-size="12" fill="#575352">frame validation</text>
+    <text x="505" y="483" text-anchor="middle" font-size="12" fill="#575352">virtual/HIL comparison</text>
+
+    <rect x="620" y="405" width="150" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="695" y="439" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">SQS consumer</text>
+    <text x="695" y="463" text-anchor="middle" font-size="12" fill="#575352">durable run queue</text>
+    <text x="695" y="483" text-anchor="middle" font-size="12" fill="#575352">retry and DLQ</text>
+
+    <rect x="810" y="405" width="120" height="96" rx="10" fill="#fff" stroke="#8ba5b7"/>
+    <text x="870" y="439" text-anchor="middle" font-size="14" font-weight="700" fill="#1d1d1d">Observability</text>
+    <text x="870" y="463" text-anchor="middle" font-size="12" fill="#575352">Prometheus/Grafana</text>
+    <text x="870" y="483" text-anchor="middle" font-size="12" fill="#575352">CloudWatch export</text>
+
+    <rect x="405" y="620" width="550" height="145" rx="12" fill="#fff" stroke="#b9cad8" stroke-width="2"/>
+    <text x="680" y="650" text-anchor="middle" font-size="15" font-weight="700" fill="#315d73">Durable services</text>
+
+    <rect x="425" y="670" width="110" height="72" rx="8" fill="#fff" stroke="#d7c5da"/>
+    <rect x="440" y="680" width="32" height="32" rx="5" fill="#cc2264"/>
+    <text x="456" y="702" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">SQS</text>
+    <text x="480" y="706" font-size="12" font-weight="700" fill="#1d1d1d">SQS</text>
+    <text x="480" y="724" font-size="11" fill="#575352">run requests</text>
+
+    <rect x="555" y="670" width="150" height="72" rx="8" fill="#fff" stroke="#d7c5da"/>
+    <rect x="570" y="680" width="32" height="32" rx="5" fill="#7a3e9d"/>
+    <text x="586" y="702" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">RDS</text>
+    <text x="612" y="706" font-size="12" font-weight="700" fill="#1d1d1d">PostgreSQL RDS</text>
+    <text x="612" y="724" font-size="11" fill="#575352">runs · status · traces</text>
+
+    <rect x="725" y="670" width="100" height="72" rx="8" fill="#fff" stroke="#d7c5da"/>
+    <rect x="738" y="680" width="32" height="32" rx="5" fill="#7aa116"/>
+    <text x="754" y="702" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">S3</text>
+    <text x="788" y="706" font-size="12" font-weight="700" fill="#1d1d1d">S3</text>
+    <text x="788" y="724" font-size="11" fill="#575352">evidence</text>
+
+    <rect x="845" y="670" width="95" height="72" rx="8" fill="#fff" stroke="#d7c5da"/>
+    <rect x="858" y="680" width="32" height="32" rx="5" fill="#ed7100"/>
+    <text x="874" y="702" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">ECR</text>
+    <text x="900" y="706" font-size="12" font-weight="700" fill="#1d1d1d">ECR</text>
+    <text x="900" y="724" font-size="11" fill="#575352">images</text>
+
+    <rect x="1005" y="155" width="340" height="640" rx="14" fill="#f7f2ee" stroke="#dcc7b5" stroke-width="2"/>
+    <text x="1175" y="188" text-anchor="middle" font-size="15" font-weight="700" fill="#806445">Security and operations</text>
+
+    <rect x="1030" y="220" width="290" height="130" rx="10" fill="#fff" stroke="#bda58e"/>
+    <rect x="1045" y="238" width="48" height="48" rx="6" fill="#dd344c"/>
+    <text x="1069" y="268" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">IAM</text>
+    <text x="1105" y="253" font-size="14" font-weight="700" fill="#1d1d1d">IAM Roles for Service Accounts</text>
+    <text x="1105" y="276" font-size="12" fill="#575352">pod-scoped SQS/S3/RDS access</text>
+    <text x="1105" y="297" font-size="12" fill="#575352">no static workload credentials</text>
+    <text x="1175" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">WORKLOAD IDENTITY</text>
+
+    <rect x="1030" y="410" width="290" height="130" rx="10" fill="#fff" stroke="#bda58e"/>
+    <rect x="1045" y="428" width="48" height="48" rx="6" fill="#dd344c"/>
+    <text x="1069" y="458" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">SECRET</text>
+    <text x="1105" y="443" font-size="14" font-weight="700" fill="#1d1d1d">Secrets Manager</text>
+    <text x="1105" y="466" font-size="12" fill="#575352">database and integration secrets</text>
+    <text x="1105" y="487" font-size="12" fill="#575352">rotation and workload retrieval</text>
+    <text x="1175" y="520" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">SECRET STORAGE</text>
+
+    <rect x="1030" y="600" width="290" height="130" rx="10" fill="#fff" stroke="#bda58e"/>
+    <rect x="1045" y="618" width="48" height="48" rx="6" fill="#e05243"/>
+    <text x="1069" y="648" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">LOGS</text>
+    <text x="1105" y="633" font-size="14" font-weight="700" fill="#1d1d1d">CloudWatch</text>
+    <text x="1105" y="656" font-size="12" fill="#575352">EKS logs · alarms · metrics</text>
+    <text x="1105" y="677" font-size="12" fill="#575352">audit evidence and retained alerts</text>
+    <text x="1175" y="710" text-anchor="middle" font-size="11" font-weight="700" fill="#08665c">OBSERVABILITY</text>
+
+    <g fill="none" stroke="#3f6970" stroke-width="3">
+      <path d="M205 350 V410"/>
+      <path d="M330 475 H380"/>
+      <path d="M580 318 H620"/>
+      <path d="M770 318 H810"/>
+      <path d="M505 366 V405"/>
+      <path d="M695 366 V405"/>
+      <path d="M870 366 V405"/>
+      <path d="M505 501 V620"/>
+      <path d="M695 501 V620"/>
+      <path d="M870 501 V620"/>
+    </g>
+    <g fill="#3f6970">
+      <polygon points="205,410 198,396 212,396"/>
+      <polygon points="380,475 366,468 366,482"/>
+      <polygon points="620,318 606,311 606,325"/>
+      <polygon points="810,318 796,311 796,325"/>
+      <polygon points="505,405 498,391 512,391"/>
+      <polygon points="695,405 688,391 702,391"/>
+      <polygon points="870,405 863,391 877,391"/>
+      <polygon points="505,620 498,606 512,606"/>
+      <polygon points="695,620 688,606 702,606"/>
+      <polygon points="870,620 863,606 877,606"/>
+    </g>
+
+    <text x="700" y="847" text-anchor="middle" font-size="12" fill="#575352">Target architecture · production deployment requires environment-specific networking, identity, retention and HIL-rack approvals</text>
+  </g>
+</svg>

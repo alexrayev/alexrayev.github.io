@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">TPS verification architecture</title>
+  <desc id="desc">Four-stage architecture with orchestration, execution, system under test, and verification evidence.</desc>
+  <rect width="1200" height="700" rx="18" fill="#fbfcfc"/>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="600" y="46" text-anchor="middle" font-size="24" font-weight="700" fill="#1d1d1d">TPS-Sensor-Journey Verification Architecture</text>
+    <text x="600" y="74" text-anchor="middle" font-size="14" fill="#575352">Target design · software simulation first · HIL parity for physical evidence</text>
+
+    <rect x="30" y="105" width="270" height="520" rx="14" fill="#f1f7f7" stroke="#b8d5d2" stroke-width="2"/>
+    <rect x="315" y="105" width="270" height="520" rx="14" fill="#f6f8ed" stroke="#cad8a1" stroke-width="2"/>
+    <rect x="600" y="105" width="270" height="520" rx="14" fill="#eef4f8" stroke="#b9cad8" stroke-width="2"/>
+    <rect x="885" y="105" width="285" height="520" rx="14" fill="#f7f2ee" stroke="#dcc7b5" stroke-width="2"/>
+
+    <text x="165" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#08665c">1 · Orchestrate</text>
+    <text x="450" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#657b20">2 · Execute</text>
+    <text x="735" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#315d73">3 · System under test</text>
+    <text x="1027" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="#806445">4 · Verify</text>
+
+    <g fill="#fff" stroke="#91aaa7">
+      <rect x="55" y="170" width="220" height="82" rx="10"/>
+      <rect x="55" y="280" width="220" height="82" rx="10"/>
+      <rect x="55" y="390" width="220" height="82" rx="10"/>
+      <rect x="55" y="500" width="220" height="82" rx="10"/>
+    </g>
+    <g fill="#1d1d1d" font-size="15" font-weight="700" text-anchor="middle">
+      <text x="165" y="202">Engineering teams</text>
+      <text x="165" y="312">TPS manifest API</text>
+      <text x="165" y="422">Scheduler and quotas</text>
+      <text x="165" y="532">TestSuiteRun contract</text>
+    </g>
+    <g fill="#575352" font-size="13" text-anchor="middle">
+      <text x="165" y="226">CI · firmware · backend · mobile</text>
+      <text x="165" y="336">Scenario · inventory · fault profile</text>
+      <text x="165" y="446">Run limits · budgets · HIL leases</text>
+      <text x="165" y="556">Typed manifest · bounded status</text>
+    </g>
+
+    <g fill="#fff" stroke="#a8b879">
+      <rect x="340" y="170" width="220" height="82" rx="10"/>
+      <rect x="340" y="280" width="220" height="82" rx="10"/>
+      <rect x="340" y="390" width="220" height="82" rx="10"/>
+      <rect x="340" y="500" width="220" height="82" rx="10"/>
+    </g>
+    <g fill="#1d1d1d" font-size="15" font-weight="700" text-anchor="middle">
+      <text x="450" y="202">Virtual sensor fleet</text>
+      <text x="450" y="312">Drift engine</text>
+      <text x="450" y="422">C++/Python HIL nodes</text>
+      <text x="450" y="532">Dual-run parity gate</text>
+    </g>
+    <g fill="#575352" font-size="13" text-anchor="middle">
+      <text x="450" y="226">1–5,000 deterministic households</text>
+      <text x="450" y="336">Wi-Fi loss · LTE backup · outage</text>
+      <text x="450" y="446">TCP · UDP · ZeroMQ extension</text>
+      <text x="450" y="556">Virtual evidence vs. HIL evidence</text>
+    </g>
+
+    <g fill="#fff" stroke="#8ba5b7">
+      <rect x="625" y="170" width="220" height="82" rx="10"/>
+      <rect x="625" y="280" width="220" height="82" rx="10"/>
+      <rect x="625" y="390" width="220" height="82" rx="10"/>
+      <rect x="625" y="500" width="220" height="82" rx="10"/>
+    </g>
+    <g fill="#1d1d1d" font-size="15" font-weight="700" text-anchor="middle">
+      <text x="735" y="202">Sensor observation</text>
+      <text x="735" y="312">Base Station decision</text>
+      <text x="735" y="422">Cloud and dispatch</text>
+      <text x="735" y="532">Ordered run trace</text>
+    </g>
+    <g fill="#575352" font-size="13" text-anchor="middle">
+      <text x="735" y="226">State machine · synthetic stimuli</text>
+      <text x="735" y="336">Alarm · siren · delivery branch</text>
+      <text x="735" y="446">Monitoring · notification paths</text>
+      <text x="735" y="556">Fleet summary + representative trace</text>
+    </g>
+
+    <g fill="#fff" stroke="#bda58e">
+      <rect x="910" y="170" width="235" height="82" rx="10"/>
+      <rect x="910" y="280" width="235" height="82" rx="10"/>
+      <rect x="910" y="390" width="235" height="82" rx="10"/>
+    </g>
+    <g fill="#1d1d1d" font-size="15" font-weight="700" text-anchor="middle">
+      <text x="1027" y="202">Prometheus metrics</text>
+      <text x="1027" y="312">Grafana dashboards</text>
+      <text x="1027" y="422">Failure triage</text>
+    </g>
+    <g fill="#575352" font-size="13" text-anchor="middle">
+      <text x="1027" y="226">Runs · events · fleet inventory</text>
+      <text x="1027" y="336">System · testing · live sensors</text>
+      <text x="1027" y="446">Trace correlation · drift classification</text>
+    </g>
+    <rect x="910" y="500" width="235" height="82" rx="10" fill="#e8f3ef" stroke="#0a8276" stroke-width="2"/>
+    <text x="1027" y="532" text-anchor="middle" font-size="15" font-weight="700" fill="#08665c">Release verdict</text>
+    <text x="1027" y="556" text-anchor="middle" font-size="13" fill="#575352">PASS · FAIL · DRIFT evidence</text>
+
+    <g fill="none" stroke="#3f6970" stroke-width="3">
+      <path d="M275 211 H340"/>
+      <path d="M560 211 H625"/>
+      <path d="M845 211 H910"/>
+      <path d="M275 321 H340"/>
+      <path d="M560 321 H625"/>
+      <path d="M845 321 H910"/>
+      <path d="M275 431 H340"/>
+      <path d="M560 431 H625"/>
+      <path d="M845 431 H910"/>
+      <path d="M275 541 H340"/>
+      <path d="M560 541 H625"/>
+      <path d="M845 541 H910"/>
+    </g>
+    <g fill="#3f6970">
+      <polygon points="340,211 326,204 326,218"/>
+      <polygon points="625,211 611,204 611,218"/>
+      <polygon points="910,211 896,204 896,218"/>
+      <polygon points="340,321 326,314 326,328"/>
+      <polygon points="625,321 611,314 611,328"/>
+      <polygon points="910,321 896,314 896,328"/>
+      <polygon points="340,431 326,424 326,438"/>
+      <polygon points="625,431 611,424 611,438"/>
+      <polygon points="910,431 896,424 896,438"/>
+      <polygon points="340,541 326,534 326,548"/>
+      <polygon points="625,541 611,534 611,548"/>
+      <polygon points="910,541 896,534 896,548"/>
+    </g>
+
+    <rect x="30" y="645" width="1140" height="34" rx="8" fill="#fff" stroke="#e6e6e6"/>
+    <text x="600" y="667" text-anchor="middle" font-size="12" fill="#575352">Scope: bounded software simulation · no physical device, firmware, RF, measured-latency or real dispatch claim</text>
+  </g>
+</svg>
