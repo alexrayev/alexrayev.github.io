@@ -1,37 +1,183 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KAK Development Process and Keisan Quality Metrics | Alexander Rayev</title><meta name="description" content="A development process that combines Kaizen, Agile and RUP, and an automated daily pipeline that turns code, tests and static analysis into team dashboards.">
-<link rel="stylesheet" href="../assets/style.css"></head>
-<body><header class="site"><div class="wrap"><a class="brand" href="../index.html">Alexander Rayev</a><nav aria-label="Main"><a href="../index.html#projects">Projects</a><a href="../index.html#experience">Experience</a><a href="../index.html#patents">Patents</a><a href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a href="../index.html#contact">Contact</a></nav></div></header>
-<div class="wrap page"><div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="../index.html#projects">Projects</a></div>
-<h1>KAK Development Process and Keisan Quality Metrics</h1><p class="tag">A development process for a GUI team that blends Kaizen, Agile and RUP, plus an automated daily pipeline that measures software quality and publishes it to team dashboards.</p>
-<div class="meta"><div><b>Period</b>2022 – present</div><div><b>My role</b>Technical lead, process author</div><div><b>Employer</b>Infineon</div></div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport"
+            content="width=device-width,initial-scale=1">
+        <title>KAK Development Process and Keisan Quality Metrics | Alexander
+            Rayev</title><meta name="description"
+            content="A development process that combines Kaizen, Agile and RUP, and an automated daily pipeline that turns code, tests and static analysis into team dashboards.">
+        <link rel="stylesheet" href="../assets/style.css"></head>
+    <body><header class="site"><div class="wrap"><a class="brand"
+                    href="../index.html">Alexander Rayev</a><nav
+                    aria-label="Main"><a
+                        href="../index.html#projects">Projects</a><a
+                        href="../index.html#experience">Experience</a><a
+                        href="../index.html#patents">Patents</a><a
+                        href="../docs/Alexander-Rayev-Resume.pdf">Resume</a><a
+                        href="../index.html#contact">Contact</a></nav></div></header>
+        <div class="wrap page"><div class="crumbs"><a
+                    href="../index.html">Home</a> &rsaquo; <a
+                    href="../index.html#projects">Projects</a></div>
+            <h1>KAK Development Process and Keisan Quality Metrics</h1><p
+                class="tag">A development process for a GUI team that blends
+                Kaizen, Agile and RUP, plus an automated daily pipeline that
+                measures software quality and publishes it to team
+                dashboards.</p>
+            <div class="meta"><div><b>Period</b>2022 – present</div><div><b>My
+                        role</b>Technical lead, process
+                    author</div><div><b>Employer</b>Infineon</div></div>
 
-<h2>The challenge</h2>
-<p>No single development process fit the team. Each one solves some problems and creates others, and none of them defined project requirements, quality metrics, continuing education or people performance clearly enough:</p>
-<ul><li><b>Agile:</b> working software over documentation can leave a project without a solid architecture.</li><li><b>Kaizen:</b> puts extra burden on lower-level management.</li><li><b>RUP:</b> carries a fair amount of overhead and is less adaptive than Agile.</li><li><b>EVO:</b> a long time from project start to a delivered solution.</li></ul>
+            <h2>The challenge</h2>
+            <p>No single development process fit the team. Each one solves some
+                problems and creates others, and none of them defined project
+                requirements, quality metrics, continuing education or people
+                performance clearly enough:</p>
+            <ul><li><b>Agile:</b> working software over documentation can leave
+                    a project without a solid
+                    architecture.</li><li><b>Kaizen:</b> puts extra burden on
+                    lower-level management.</li><li><b>RUP:</b> carries a fair
+                    amount of overhead and is less adaptive than
+                    Agile.</li><li><b>EVO:</b> a long time from project start to
+                    a delivered solution.</li></ul>
 
-<h2>The KAK process</h2>
-<p>I took the strongest practices from the three candidates (Waterfall and EVO were set aside), named the result <b>KAK</b> (Kaizen, Agile, RUP), and added a measurement layer called <b>Keisan</b> (計算, "calculation") and a learning practice called <b>Library Day</b>.</p>
-<figure class="diagram" aria-label="How the KAK process is composed"><div class="flow"><div class="flow col"><div class="box a"><b>Kaizen</b><small>team work, standardized work, incremental changes</small></div><div class="box b"><b>Agile</b><small>points-based velocity, sprints, post-activity reviews</small></div><div class="box c"><b>RUP</b><small>strong requirements, architecture-centric, component-based</small></div></div><div class="arr" aria-hidden="true">&rarr;</div><div class="box d" style="align-self:center"><b>KAK</b><small>one practical process for the team</small></div><div class="arr" aria-hidden="true">+</div><div class="flow col"><div class="box a"><b>Keisan</b><small>unified quality, progress and delivery metrics</small></div><div class="box d"><b>Library Day</b><small>one day after each iteration for learning</small></div></div></div><figcaption>Simplified, illustrative diagram of how the process was assembled.</figcaption></figure>
-<div class="two"><div><h3>In use by the team</h3><ul><li>Team work and incremental changes</li><li>Points-based team velocity and iterative sprints</li><li>Post-activity reviews</li><li>Strong focus on requirements</li><li>Architecture-centric, component-based development</li><li>Quality and project metrics</li><li>Library Day after each iteration</li></ul></div><div><h3>Next steps</h3><ul><li>Standardized work</li><li>Human Performance Improvement (HPI): teamwork, workload, situation awareness and task-performance indicators, treated as a possible extension</li></ul><h3>Library Day</h3><p>One day after each iteration for recommended topics, books, demos and possible new projects. It is how continuing education fits into the sprint rhythm.</p></div></div>
+            <h2>The KAK process</h2>
+            <p>I took the strongest practices from the three candidates
+                (Waterfall and EVO were set aside), named the result <b>KAK</b>
+                (Kaizen, Agile, RUP), and added a measurement layer called
+                <b>Keisan</b> (計算, "calculation") and a learning practice called
+                <b>Library Day</b>.</p>
+            <figure class="diagram"
+                aria-label="How the KAK process is composed"><div
+                    class="flow"><div class="flow col"><div
+                            class="box a"><b>Kaizen</b><small>team work,
+                                standardized work, incremental
+                                changes</small></div><div
+                            class="box b"><b>Agile</b><small>points-based
+                                velocity, sprints, post-activity
+                                reviews</small></div><div
+                            class="box c"><b>RUP</b><small>strong requirements,
+                                architecture-centric,
+                                component-based</small></div></div><div
+                        class="arr" aria-hidden="true">&rarr;</div><div
+                        class="box d"
+                        style="align-self:center"><b>KAK</b><small>one practical
+                            process for the team</small></div><div class="arr"
+                        aria-hidden="true">+</div><div class="flow col"><div
+                            class="box a"><b>Keisan</b><small>unified quality,
+                                progress and delivery metrics</small></div><div
+                            class="box d"><b>Library Day</b><small>one day after
+                                each iteration for
+                                learning</small></div></div></div><figcaption>Simplified,
+                    illustrative diagram of how the process was
+                    assembled.</figcaption></figure>
+            <div class="two"><div><h3>In use by the team</h3><ul><li>Team work
+                            and incremental changes</li><li>Points-based team
+                            velocity and iterative sprints</li><li>Post-activity
+                            reviews</li><li>Strong focus on
+                            requirements</li><li>Architecture-centric,
+                            component-based development</li><li>Quality and
+                            project metrics</li><li>Library Day after each
+                            iteration</li></ul></div><div><h3>Next
+                        steps</h3><ul><li>Standardized work</li><li>Human
+                            Performance Improvement (HPI): teamwork, workload,
+                            situation awareness and task-performance indicators,
+                            treated as a possible extension</li></ul><h3>Library
+                        Day</h3><p>One day after each iteration for recommended
+                        topics, books, demos and possible new projects. It is
+                        how continuing education fits into the sprint
+                        rhythm.</p></div></div>
 
-<h2>Requirements structure</h2>
-<p>Requirements follow a fixed hierarchy that links the documentation tool to the issue tracker, so every task can be traced to the device and feature it serves.</p>
-<div class="bars"><div class="brow"><span><b>Device</b></span><div class="trk"><span class="v" style="white-space:normal">Top page: description, usage, register map and schematics. Tracked as a component.</span></div></div>
-<div class="brow"><span><b>Feature</b></span><div class="trk"><span class="v" style="white-space:normal">Description and design tool. Tracked as an epic.</span></div></div>
-<div class="brow"><span><b>Widget</b></span><div class="trk"><span class="v" style="white-space:normal">Sketch and component-to-register/command map. Tracked as a widget field.</span></div></div>
-<div class="brow"><span><b>Task</b></span><div class="trk"><span class="v" style="white-space:normal">Story, improvement, task, bug or change request in the issue tracker.</span></div></div></div>
+            <h2>Requirements structure</h2>
+            <p>Requirements follow a fixed hierarchy that links the
+                documentation tool to the issue tracker, so every task can be
+                traced to the device and feature it serves.</p>
+            <div class="bars"><div class="brow"><span><b>Device</b></span><div
+                        class="trk"><span class="v"
+                            style="white-space:normal">Top page: description,
+                            usage, register map and schematics. Tracked as a
+                            component.</span></div></div>
+                <div class="brow"><span><b>Feature</b></span><div
+                        class="trk"><span class="v"
+                            style="white-space:normal">Description and design
+                            tool. Tracked as an epic.</span></div></div>
+                <div class="brow"><span><b>Widget</b></span><div
+                        class="trk"><span class="v"
+                            style="white-space:normal">Sketch and
+                            component-to-register/command map. Tracked as a
+                            widget field.</span></div></div>
+                <div class="brow"><span><b>Task</b></span><div class="trk"><span
+                            class="v" style="white-space:normal">Story,
+                            improvement, task, bug or change request in the
+                            issue tracker.</span></div></div></div>
 
-<h2>Keisan: the automated quality pipeline</h2>
-<p>Keisan turns the process into numbers. A scheduled job runs every day on a Windows or Linux build server, with no manual steps, and refreshes the team's dashboards.</p>
-<figure class="diagram"><div class="shot"><img src="../assets/keisan/keisan-pipeline.png" alt="Keisan pipeline: daily trigger, pull source, run tests, scan, store, export CSV, publish to Confluence dashboards" width="2000" height="1239"></div><figcaption>The daily Keisan pipeline, from source control to team dashboards.</figcaption></figure>
-<ol><li><b>Pull source:</b> fetch the latest code from the Git repository and install dependencies.</li><li><b>Run tests:</b> run the unit tests with coverage and record the results.</li><li><b>Scan:</b> run static analysis (SonarQube) for bugs, vulnerabilities, code smells, duplication and complexity.</li><li><b>Store:</b> keep the results in PostgreSQL tables and views, so history is queryable.</li><li><b>Export CSV:</b> produce a current snapshot and a 180-day time series.</li><li><b>Publish:</b> upload both files to a Confluence page through its REST API, so the dashboards update themselves.</li></ol>
-<p>The dashboards combine pushed data with pulled data: sprint progression, created versus completed tasks, and project quality. A Grafana server complements them with delivered/failed tasks and project-quality charts, linked to the CI/CD tools (Jira, Jenkins and Bitbucket).</p>
+            <h2>Keisan: the automated quality pipeline</h2>
+            <p>Keisan turns the process into numbers. A scheduled job runs every
+                day on a Windows or Linux build server, with no manual steps,
+                and refreshes the team's dashboards.</p>
+            <figure class="diagram"><div class="shot"><img
+                        src="../assets/keisan/keisan-pipeline.png"
+                        alt="Keisan pipeline: daily trigger, pull source, run tests, scan, store, export CSV, publish to Confluence dashboards"
+                        width="2000" height="1239"></div><figcaption>The daily
+                    Keisan pipeline, from source control to team
+                    dashboards.</figcaption></figure>
+            <ol><li><b>Pull source:</b> fetch the latest code from the Git
+                    repository and install dependencies.</li><li><b>Run
+                        tests:</b> run the unit tests with coverage and record
+                    the results.</li><li><b>Scan:</b> run static analysis
+                    (SonarQube) for bugs, vulnerabilities, code smells,
+                    duplication and complexity.</li><li><b>Store:</b> keep the
+                    results in PostgreSQL tables and views, so history is
+                    queryable.</li><li><b>Export CSV:</b> produce a current
+                    snapshot and a 180-day time series.</li><li><b>Publish:</b>
+                    upload both files to a Confluence page through its REST API,
+                    so the dashboards update themselves.</li></ol>
+            <p>The dashboards combine pushed data with pulled data: sprint
+                progression, created versus completed tasks, and project
+                quality. A Grafana server complements them with delivered/failed
+                tasks and project-quality charts, linked to the CI/CD tools
+                (Jira, Jenkins and Bitbucket).</p>
 
-<h2>What it gave the team</h2>
-<ul><li>One daily, objective view of quality and progress that anyone can open, with no extra reporting effort.</li><li>Trends over 180 days, so regressions in coverage, bugs or code smells show up early.</li><li>Quality metrics (test coverage, static analysis, guideline compliance and bug trends) that sit next to delivery metrics on the same pages.</li><li>A repeatable process other teams can adopt, with documentation, code reviews and SOLID design practices built in.</li></ul>
+            <figure class="metric-figure">
+                <img src="../assets/keisan/grafana-quality-metrics.png"
+                    alt="Grafana dashboard showing code issues, unit test coverage gauges, complexity metrics, and quality ratings"
+                    loading="lazy" />
+                <figcaption>Grafana dashboard tracking static analysis issues,
+                    unit test coverage, complexity, and overall
+                    ratings.</figcaption>
+            </figure>
 
-<h2>Technologies</h2><div class="chips"><span class="chip">Process design</span><span class="chip">Kaizen / Agile / RUP</span><span class="chip">SonarQube</span><span class="chip">PostgreSQL</span><span class="chip">Confluence REST API</span><span class="chip">Jira</span><span class="chip">Jenkins</span><span class="chip">Bitbucket</span><span class="chip">Grafana</span><span class="chip">Batch scripting</span></div>
-<div class="pn"><a href="wake-word-ml-pipeline.html">&larr; Low-Power Wake-Word ML Pipeline: Optimization</a><a href="medical-device-software.html">Medical-Device Software: Laser Lithotripsy and Remote Consultation &rarr;</a></div></div>
-<footer><div class="wrap">&copy; Alexander Rayev. Project descriptions are generalised and illustrative; no internal hostnames, credentials or identifiers are shown. The pipeline diagram was drawn for this portfolio.</div></footer></body></html>
+            <figure class="metric-figure">
+                <img src="../assets/keisan/grafana-delivered-tasks.png"
+                    alt="Grafana line charts comparing created versus resolved tasks over time"
+                    loading="lazy" />
+                <figcaption>Grafana delivery trends tracking created versus
+                    resolved tasks across project components.</figcaption>
+            </figure>
+
+            <h2>What it gave the team</h2>
+            <ul><li>One daily, objective view of quality and progress that
+                    anyone can open, with no extra reporting
+                    effort.</li><li>Trends over 180 days, so regressions in
+                    coverage, bugs or code smells show up early.</li><li>Quality
+                    metrics (test coverage, static analysis, guideline
+                    compliance and bug trends) that sit next to delivery metrics
+                    on the same pages.</li><li>A repeatable process other teams
+                    can adopt, with documentation, code reviews and SOLID design
+                    practices built in.</li></ul>
+
+            <h2>Technologies</h2><div class="chips"><span class="chip">Process
+                    design</span><span class="chip">Kaizen / Agile /
+                    RUP</span><span class="chip">SonarQube</span><span
+                    class="chip">PostgreSQL</span><span class="chip">Confluence
+                    REST API</span><span class="chip">Jira</span><span
+                    class="chip">Jenkins</span><span
+                    class="chip">Bitbucket</span><span
+                    class="chip">Grafana</span><span class="chip">Batch
+                    scripting</span></div>
+            <div class="pn"><a href="wake-word-ml-pipeline.html">&larr;
+                    Low-Power Wake-Word ML Pipeline: Optimization</a><a
+                    href="medical-device-software.html">Medical-Device Software:
+                    Laser Lithotripsy and Remote Consultation
+                    &rarr;</a></div></div>
+        <footer><div class="wrap">&copy; Alexander Rayev. Project descriptions
+                are generalised and illustrative; no internal hostnames,
+                credentials or identifiers are shown. The pipeline diagram was
+                drawn for this portfolio.</div></footer></body></html>
