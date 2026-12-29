@@ -532,6 +532,159 @@
 
             <h3 class="sub3">C/C++ static analysis and structural code
                 coverage</h3>
+
+            <h3>Post-mortem crash observability and production diagnostics</h3>
+
+            <p>
+                In clinical and safety-critical deployments, attaching an
+                interactive debugger to a live process is unacceptable because
+                it halts real-time control loops. Instead, production builds
+                preserve deterministic fault evidence without interrupting
+                fail-safe recovery:
+            </p>
+
+            <ul>
+                <li>
+                    <strong>Out-of-process minidumps &amp; crash
+                        capture:</strong> Services integrate out-of-process
+                    crash handlers (<strong>Google Crashpad</strong> /
+                    <strong>Sentry Native</strong>) alongside OS-level core dump
+                    policies (<code>systemd-coredump</code> on Linux,
+                    <strong>Windows Error Reporting</strong> LocalDumps on
+                    Windows) so a corrupted heap cannot prevent the capture of
+                    thread stacks, register states, and ZeroMQ state-machine
+                    breadcrumbs.
+                </li>
+                <li>
+                    <strong>Separated debug symbols &amp; offline
+                        symbolication:</strong> Release binaries are compiled
+                    with full debug info (<code>-g</code> / <code>/Zi</code>)
+                    alongside optimizations (<code>-O2</code>), then stripped
+                    into versioned symbol artifacts (<code>objcopy
+                        --only-keep-debug</code> / <code>.pdb</code> archives)
+                    tied to each CI build ID. Core dumps are symbolicated
+                    offline in <strong>GDB</strong>, <strong>LLDB</strong>, or
+                    <strong>WinDbg</strong> to trace faults back to exact source
+                    lines and originating safety requirements.
+                </li>
+                <li>
+                    <strong>Low-overhead live tracing:</strong> For non-crashing
+                    anomalies such as latency spikes or IPC stalls, production
+                    diagnostics rely on <strong>eBPF /
+                        <code>bpftrace</code></strong> user-space probes
+                    (<code>uprobes</code>) and non-destructive snapshots
+                    (<code>gcore</code> / <strong>ProcDump</strong>) to inspect
+                    runtime behavior without stopping device services.
+                </li>
+            </ul>
+
+            <!-- Inline SVG Diagram matching your existing pipeline diagrams -->
+            <figure>
+                <svg viewBox="0 0 860 155" width="100%" role="img"
+                    aria-label="Four-stage post-mortem crash observability pipeline from fault signal to offline root-cause traceability">
+                    <defs>
+                        <marker id="arrow-diag" viewBox="0 0 10 10" refX="8"
+                            refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                        </marker>
+                    </defs>
+
+                    <!-- Background Container -->
+                    <rect x="2" y="2" width="856" height="151" rx="8"
+                        fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                    <text x="20" y="26"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="12" font-weight="700" fill="#0f172a"
+                        letter-spacing="0.4">
+                        PRODUCTION FAULT &amp; POST-MORTEM OBSERVABILITY
+                        PIPELINE
+                    </text>
+
+                    <!-- Stage 1 -->
+                    <rect x="20" y="42" width="180" height="76" rx="6"
+                        fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                    <text x="32" y="62"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="11" font-weight="700" fill="#dc2626">1 ·
+                        FAULT SIGNAL</text>
+                    <text x="32" y="80" font-family="ui-monospace, monospace"
+                        font-size="10.5" fill="#334155">SIGSEGV / SIGABRT</text>
+                    <text x="32" y="96"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="10.5" fill="#475569">FSM safe-stop
+                        triggered</text>
+
+                    <line x1="200" y1="80" x2="226" y2="80" stroke="#475569"
+                        stroke-width="1.5" marker-end="url(#arrow-diag)" />
+
+                    <!-- Stage 2 -->
+                    <rect x="232" y="42" width="185" height="76" rx="6"
+                        fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                    <text x="244" y="62"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="11" font-weight="700" fill="#0284c7">2 ·
+                        ISOLATED CAPTURE</text>
+                    <text x="244" y="80" font-family="ui-monospace, monospace"
+                        font-size="10.5" fill="#334155">Crashpad / WER /
+                        core</text>
+                    <text x="244" y="96"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="10.5" fill="#475569">Out-of-process
+                        minidump</text>
+
+                    <line x1="417" y1="80" x2="443" y2="80" stroke="#475569"
+                        stroke-width="1.5" marker-end="url(#arrow-diag)" />
+
+                    <!-- Stage 3 -->
+                    <rect x="449" y="42" width="185" height="76" rx="6"
+                        fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                    <text x="461" y="62"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="11" font-weight="700" fill="#0284c7">3 ·
+                        SYMBOL MATCHING</text>
+                    <text x="461" y="80" font-family="ui-monospace, monospace"
+                        font-size="10.5" fill="#334155">Build-ID · .debug /
+                        .pdb</text>
+                    <text x="461" y="96"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="10.5" fill="#475569">CI stripped symbol
+                        archive</text>
+
+                    <line x1="634" y1="80" x2="660" y2="80" stroke="#475569"
+                        stroke-width="1.5" marker-end="url(#arrow-diag)" />
+
+                    <!-- Stage 4 -->
+                    <rect x="666" y="42" width="174" height="76" rx="6"
+                        fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                    <text x="678" y="62"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="11" font-weight="700" fill="#059669">4 ·
+                        OFFLINE ANALYSIS</text>
+                    <text x="678" y="80" font-family="ui-monospace, monospace"
+                        font-size="10.5" fill="#334155">GDB / LLDB /
+                        WinDbg</text>
+                    <text x="678" y="96"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="10.5" fill="#475569">Root cause &amp; CAPA
+                        trace</text>
+
+                    <!-- Bottom Caption Line -->
+                    <text x="20" y="138"
+                        font-family="system-ui, -apple-system, sans-serif"
+                        font-size="10.5" fill="#475569">
+                        Zero runtime debugger attachment; preserves stack state,
+                        ZeroMQ ring buffers, and requirement traceability after
+                        field faults.
+                    </text>
+                </svg>
+                <figcaption>
+                    Post-mortem diagnostic workflow preserving fault evidence
+                    and symbolicated stack traces without halting real-time
+                    device processes.
+                </figcaption>
+            </figure>
+
             <p>Verification combines automated static analysis gates with
                 structural code coverage to ensure no dead code, unverified
                 error branches, or undefined constructs reach integration:</p>
@@ -862,6 +1015,15 @@
                     (<code>clang-tidy</code>, <code>cppcheck</code>),
                     ASan/UBSan/TSan dynamic checks, and branch/MC/DC code
                     coverage (<code>gcov</code>/<code>lcov</code>).</li>
+                <li>
+                    <strong>Production crash diagnostics:</strong> Configure
+                    out-of-process minidump capture (<strong>Crashpad</strong> /
+                    <strong>WER</strong>), <code>systemd-coredump</code>,
+                    separated debug symbol archives, and offline
+                    <strong>GDB</strong> / <strong>WinDbg</strong> symbolication
+                    to preserve fault evidence without halting live services.
+                </li>
+
             </ul>
             <h2>Outcomes</h2><ul><li>Procedure time with the lithotripsy system
                     dropped from sixty to forty minutes.</li><li>Doctors could
@@ -887,7 +1049,14 @@
                     class="chip">GoogleTest</span><span
                     class="chip">clang-tidy</span><span
                     class="chip">cppcheck</span><span
-                    class="chip">gcov/lcov</span><span
+                    class="chip">Crashpad</span><span
+                    class="chip">systemd-coredump</span><span
+                    class="chip">GDB</span><span
+                    class="chip">LLDB</span><span
+                    class="chip">WinDbg</span><span
+                    class="chip">gcov/lcov</span>
+
+                <span
                     class="chip">ASan/UBSan/TSan</span><span
                     </div>
                     <div class="pn"><a href="keisan-quality-process.html">&larr;
