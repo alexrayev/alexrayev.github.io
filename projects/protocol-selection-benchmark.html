@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Communication Protocol Selection &amp; Benchmark | Alexander
+            Rayev</title>
+        <link rel="stylesheet" href="../assets/css/style.css">
+        <style>
+    .benchmark-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+      line-height: 1.6;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    .breadcrumb {
+      font-size: 0.9rem;
+      color: #64748b;
+      margin-bottom: 1.5rem;
+    }
+    .breadcrumb a {
+      color: #0284c7;
+      text-decoration: none;
+    }
+    .breadcrumb a:hover {
+      text-decoration: underline;
+    }
+    h1 {
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #0f172a;
+      margin-bottom: 0.75rem;
+    }
+    .lead {
+      font-size: 1.05rem;
+      color: #334155;
+      margin-bottom: 1.25rem;
+    }
+    .meta-strip {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      margin: 1.25rem 0 2rem;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+    h2 {
+      font-size: 1.35rem;
+      border-bottom: 2px solid #0284c7;
+      padding-bottom: 0.35rem;
+      margin-top: 2.25rem;
+      margin-bottom: 1rem;
+      color: #0f172a;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th {
+      background: #0f172a;
+      color: #ffffff;
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid #0f172a;
+    }
+    td {
+      padding: 0.65rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    .col-mqtt {
+      background: #eff6ff !important;
+    }
+    .col-zyre {
+      background: #f0fdfa !important;
+    }
+    .diagram-card {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 1.15rem;
+      margin: 1.5rem 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: #475569;
+      font-style: italic;
+      margin-top: 0.65rem;
+    }
+    .decision-callout {
+      background: #eff6ff;
+      border-left: 4px solid #0284c7;
+      padding: 1.1rem 1.35rem;
+      border-radius: 0 6px 6px 0;
+      margin: 1.75rem 0;
+    }
+    .decision-callout h3 {
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      color: #0369a1;
+      font-size: 1.05rem;
+    }
+    .decision-callout ul {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+    .decision-callout li {
+      margin-bottom: 0.45rem;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.88em;
+      border: 1px solid #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .back-link {
+      display: inline-block;
+      margin-top: 2rem;
+      color: #0284c7;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+    </head>
+    <body>
+        <main class="benchmark-container">
+            <nav class="breadcrumb">
+                <a href="../index.html">Home</a> &rsaquo;
+                <a href="medical-device-software.html">Medical-Device
+                    Software</a> &rsaquo;
+                Protocol Selection &amp; Benchmark
+            </nav>
+
+            <h1>Communication Protocol Selection: Zyre &amp; ZeroMQ vs. MQTT,
+                Kafka, HTTP &amp; Custom TCP</h1>
+            <p class="lead">
+                Architectural trade-off analysis and wire-level validation used
+                to select zero-broker peer discovery (<strong>Zyre</strong>) and
+                deterministic IPC patterns (<strong>ZeroMQ PUB/SUB, XPUB/XSUB,
+                    Majordomo, Titanic</strong>) over centralized brokers for
+                clinical medical-device software.
+            </p>
+
+            <div class="meta-strip">
+                <strong>Context:</strong> Safety-Critical Clinical IPC &amp;
+                Device Discovery &nbsp;|&nbsp;
+                <strong>Protocols Evaluated:</strong> Zyre (ZRE), ZeroMQ, MQTT,
+                Apache Kafka, HTTP/REST, Custom Binary TCP
+            </div>
+
+            <h2>1. Architectural Selection Matrix</h2>
+            <p>
+                In a clinical laser lithotripsy workstation, device services,
+                procedure dashboards, and hardware adapters communicate over a
+                local high-reliability bus without external cloud dependencies.
+                While <strong>MQTT</strong> excels at wide-area IoT telemetry
+                over unstable cellular links, <strong>Zyre</strong>
+                (implementing the <em>ZeroMQ Realtime Exchange</em> protocol)
+                provides automatic, brokerless peer discovery and liveness
+                monitoring over local networks with sub-millisecond latency.
+            </p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dimension</th>
+                            <th style="background:#0d9488;">Zyre (ZRE
+                                Protocol)</th>
+                            <th>Raw ZeroMQ</th>
+                            <th style="background:#0284c7;">MQTT (v3.1.1 /
+                                5.0)</th>
+                            <th>Apache Kafka</th>
+                            <th>HTTP / REST</th>
+                            <th>Custom Binary TCP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Topology</strong></td>
+                            <td class="col-zyre">Decentralized P2P Mesh
+                                (Brokerless)</td>
+                            <td>Brokerless P2P / Socket Patterns</td>
+                            <td class="col-mqtt">Hub-and-Spoke (Central
+                                Broker)</td>
+                            <td>Distributed Log Cluster</td>
+                            <td>Client-Server Req/Resp</td>
+                            <td>Point-to-Point Direct Socket</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Peer Discovery</strong></td>
+                            <td class="col-zyre"><strong>Automatic</strong> (UDP
+                                Port 5670 Beacons or Gossip)</td>
+                            <td>Manual IP:Port Bind/Connect</td>
+                            <td class="col-mqtt">Static Broker URL / DNS</td>
+                            <td>Bootstrap Broker List</td>
+                            <td>DNS / Service Registry / ALB</td>
+                            <td>Hardcoded IP:Port / Config</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Messaging Primitives</strong></td>
+                            <td class="col-zyre"><code>WHISPER</code> (1-to-1)
+                                &amp; <code>SHOUT</code> (Group multicast)</td>
+                            <td>PUB/SUB, PUSH/PULL, DEALER/ROUTER</td>
+                            <td class="col-mqtt">Hierarchical Topics + Wildcards
+                                (<code>+</code>, <code>#</code>)</td>
+                            <td>Partitioned Topics + Consumer Groups</td>
+                            <td>GET, POST, PUT, DELETE</td>
+                            <td>Raw Byte Frames</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Min Header Overhead</strong></td>
+                            <td class="col-zyre">~6–16 Bytes (ZRE sig + seq +
+                                ZMTP)</td>
+                            <td>2–10 Bytes (ZMTP framing)</td>
+                            <td class="col-mqtt"><strong>2 Bytes</strong>
+                                (Binary)</td>
+                            <td>~14–60 Bytes (Batch-amortized)</td>
+                            <td>250–800+ Bytes (ASCII)</td>
+                            <td>4–8 Bytes (Magic + Length)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Presence &amp; Offline
+                                    State</strong></td>
+                            <td class="col-zyre"><code>ENTER</code>,
+                                <code>EVASIVE</code>, <code>SILENT</code>,
+                                <code>EXIT</code> events</td>
+                            <td>Transient RAM HWM queues</td>
+                            <td class="col-mqtt">Persistent Sessions, Retained
+                                Msg, LWT</td>
+                            <td>Durable Disk Log (Days/TB)</td>
+                            <td>Stateless; fails if offline</td>
+                            <td>Stateless TCP stream</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Primary Sweet Spot</strong></td>
+                            <td class="col-zyre">Ad-hoc LAN clusters, medical
+                                consoles, robotics</td>
+                            <td>Ultra-low-latency IPC, cache/MDP brokers</td>
+                            <td class="col-mqtt">WAN IoT sensors, mobile,
+                                cellular</td>
+                            <td>Cloud event streaming &amp; replay</td>
+                            <td>Public APIs &amp; control planes</td>
+                            <td>Deterministic HIL test bridges</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>2. How Zyre Solves Zero-Conf Broker &amp; Service Discovery</h2>
+            <p>
+                Built on <code>libzmq</code> and <code>czmq</code>, Zyre
+                eliminates hardcoded IP addresses on local medical networks.
+                Every node broadcasts a compact 22-byte UDP beacon on port
+                <code>5670</code>, exchanges service metadata headers, and
+                exposes deterministic peer lifecycle events directly to the C++
+                state machine.
+            </p>
+
+            <div class="diagram-card">
+                <svg width="100%" style="max-width:680px;" height="215"
+                    viewBox="0 0 680 215" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <marker id="arr-teal" viewBox="0 0 10 10" refX="8"
+                            refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488" />
+                        </marker>
+                        <marker id="arr-amber" viewBox="0 0 10 10" refX="8"
+                            refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                        </marker>
+                    </defs>
+
+                    <!-- Node A -->
+                    <rect x="20" y="25" width="185" height="165" rx="8"
+                        fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+                    <text x="112" y="47" font-family="sans-serif" font-size="11"
+                        font-weight="bold" fill="#0f766e"
+                        text-anchor="middle">Zyre Node A (UI / Console)</text>
+                    <text x="112" y="63" font-family="monospace" font-size="8.5"
+                        fill="#334155" text-anchor="middle">UUID: 8f14e45f... |
+                        Port: 5670</text>
+                    <rect x="35" y="74" width="155" height="24" rx="4"
+                        fill="#ffffff" stroke="#99f6e4" />
+                    <text x="112" y="90" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a"
+                        text-anchor="middle">ROUTER Mailbox (Ephemeral
+                        TCP)</text>
+                    <rect x="35" y="105" width="155" height="24" rx="4"
+                        fill="#ffffff" stroke="#99f6e4" />
+                    <text x="112" y="121" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a"
+                        text-anchor="middle">DEALER Outbound Sockets</text>
+                    <rect x="35" y="138" width="155" height="38" rx="4"
+                        fill="#ccfbf1" stroke="#0d9488" />
+                    <text x="112" y="154" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#115e59"
+                        text-anchor="middle">Lifecycle Events Emitted:</text>
+                    <text x="112" y="167" font-family="monospace"
+                        font-size="7.8" fill="#115e59"
+                        text-anchor="middle">ENTER, JOIN, EVASIVE, EXIT</text>
+
+                    <!-- Step 1 -->
+                    <line x1="205" y1="55" x2="470" y2="55" stroke="#d97706"
+                        stroke-width="2" stroke-dasharray="5,3"
+                        marker-end="url(#arr-amber)"
+                        marker-start="url(#arr-amber)" />
+                    <rect x="242" y="34" width="196" height="28" rx="4"
+                        fill="#fef3c7" stroke="#f59e0b" />
+                    <text x="340" y="46" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#92400e"
+                        text-anchor="middle">1. UDP Discovery Beacon (Port
+                        5670)</text>
+                    <text x="340" y="57" font-family="monospace" font-size="7.5"
+                        fill="#78350f" text-anchor="middle">22-byte packet:
+                        "ZRE" + UUID + TCP Port</text>
+
+                    <!-- Step 2 -->
+                    <line x1="205" y1="108" x2="470" y2="108" stroke="#0d9488"
+                        stroke-width="2" marker-end="url(#arr-teal)"
+                        marker-start="url(#arr-teal)" />
+                    <rect x="242" y="88" width="196" height="28" rx="4"
+                        fill="#ffffff" stroke="#0d9488" />
+                    <text x="340" y="100" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f766e"
+                        text-anchor="middle">2. Direct ZMTP TCP
+                        Interconnection</text>
+                    <text x="340" y="111" font-family="monospace"
+                        font-size="7.5" fill="#334155"
+                        text-anchor="middle">HELLO (Headers, Groups) +
+                        PING/PING-OK</text>
+
+                    <!-- Step 3 -->
+                    <line x1="205" y1="162" x2="470" y2="162" stroke="#0284c7"
+                        stroke-width="2.2" marker-end="url(#arr-teal)" />
+                    <rect x="242" y="142" width="196" height="28" rx="4"
+                        fill="#e0f2fe" stroke="#0284c7" />
+                    <text x="340" y="154" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0369a1"
+                        text-anchor="middle">3. Zero-Broker Data Exchange</text>
+                    <text x="340" y="165" font-family="monospace"
+                        font-size="7.5" fill="#0f172a"
+                        text-anchor="middle">WHISPER (Direct) | SHOUT
+                        (Group)</text>
+
+                    <!-- Node B -->
+                    <rect x="475" y="25" width="185" height="165" rx="8"
+                        fill="#f0fdfa" stroke="#0d9488" stroke-width="2" />
+                    <text x="567" y="47" font-family="sans-serif" font-size="11"
+                        font-weight="bold" fill="#0f766e"
+                        text-anchor="middle">Zyre Node B (Device Broker)</text>
+                    <text x="567" y="63" font-family="monospace" font-size="8.5"
+                        fill="#334155" text-anchor="middle">UUID: 3b91a20c... |
+                        Port: 5670</text>
+                    <rect x="490" y="74" width="155" height="24" rx="4"
+                        fill="#ffffff" stroke="#99f6e4" />
+                    <text x="567" y="90" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a"
+                        text-anchor="middle">ROUTER Mailbox (Ephemeral
+                        TCP)</text>
+                    <rect x="490" y="105" width="155" height="24" rx="4"
+                        fill="#ffffff" stroke="#99f6e4" />
+                    <text x="567" y="121" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a"
+                        text-anchor="middle">DEALER Outbound Sockets</text>
+                    <rect x="490" y="138" width="155" height="38" rx="4"
+                        fill="#ccfbf1" stroke="#0d9488" />
+                    <text x="567" y="154" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#115e59"
+                        text-anchor="middle">Advertised Service Headers:</text>
+                    <text x="567" y="167" font-family="monospace"
+                        font-size="7.8" fill="#115e59"
+                        text-anchor="middle">XPUB_ENDPOINT, MDP_BROKER</text>
+                </svg>
+                <div class="diagram-caption">Figure 1: Zyre (ZRE) peer discovery
+                    via 22-byte UDP beacons followed by direct ROUTER/DEALER TCP
+                    connections for endpoint advertisement and group
+                    messaging.</div>
+            </div>
+
+            <h2>3. Wire Overhead &amp; Multi-Dimensional Capability
+                Validation</h2>
+            <p>
+                Comparing framing overhead and operational capabilities across
+                all six candidates demonstrates why a single protocol was
+                insufficient—and why pairing <strong>Zyre</strong> with
+                specialized <strong>ZeroMQ</strong> patterns satisfied every
+                safety and latency requirement.
+            </p>
+
+            <div class="diagram-card">
+                <svg width="100%" style="max-width:680px;" height="235"
+                    viewBox="0 0 680 235" xmlns="http://www.w3.org/2000/svg">
+                    <text x="340" y="18" font-family="sans-serif"
+                        font-size="10.5" font-weight="bold" fill="#0f172a"
+                        text-anchor="middle">Minimum Framing Overhead per
+                        Message (Bytes — Lower is Better)</text>
+
+                    <line x1="150" y1="32" x2="150" y2="202" stroke="#94a3b8"
+                        stroke-width="1.5" />
+                    <line x1="250" y1="32" x2="250" y2="202" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="350" y1="32" x2="350" y2="202" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="450" y1="32" x2="450" y2="202" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="550" y1="32" x2="550" y2="202" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="640" y1="32" x2="640" y2="202" stroke="#e2e8f0"
+                        stroke-width="1" />
+
+                    <text x="150" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">0 B</text>
+                    <text x="250" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">5 B</text>
+                    <text x="350" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">15 B</text>
+                    <text x="450" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">50 B</text>
+                    <text x="550" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">200 B</text>
+                    <text x="640" y="218" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">500+ B</text>
+
+                    <!-- MQTT -->
+                    <text x="142" y="52" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#0284c7" text-anchor="end">MQTT
+                        (Fixed Header)</text>
+                    <rect x="150" y="39" width="40" height="18" rx="3"
+                        fill="#0284c7" />
+                    <text x="196" y="52" font-family="sans-serif"
+                        font-size="8.5" font-weight="bold" fill="#0f172a">2
+                        Bytes (Min) / ~6–12 B w/ Topic</text>
+
+                    <!-- Raw ZeroMQ -->
+                    <text x="142" y="80" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#334155" text-anchor="end">Raw
+                        ZeroMQ (ZMTP)</text>
+                    <rect x="150" y="67" width="60" height="18" rx="3"
+                        fill="#059669" />
+                    <text x="216" y="80" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a">2–10 Bytes (ZMTP frame
+                        flags + length)</text>
+
+                    <!-- Custom TCP -->
+                    <text x="142" y="108" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#334155"
+                        text-anchor="end">Custom Binary TCP</text>
+                    <rect x="150" y="95" width="75" height="18" rx="3"
+                        fill="#6366f1" />
+                    <text x="231" y="108" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a">4–8 Bytes (Magic header +
+                        32-bit length)</text>
+
+                    <!-- Zyre -->
+                    <text x="142" y="136" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#0d9488" text-anchor="end">Zyre
+                        (ZRE v2)</text>
+                    <rect x="150" y="123" width="110" height="18" rx="3"
+                        fill="#0d9488" />
+                    <text x="266" y="136" font-family="sans-serif"
+                        font-size="8.5" font-weight="bold" fill="#0f172a">~6–16
+                        Bytes (ZRE sig + seq + group name)</text>
+
+                    <!-- Kafka -->
+                    <text x="142" y="164" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#334155"
+                        text-anchor="end">Apache Kafka</text>
+                    <rect x="150" y="151" width="195" height="18" rx="3"
+                        fill="#d97706" />
+                    <text x="351" y="164" font-family="sans-serif"
+                        font-size="8.5" fill="#0f172a">~14–60 Bytes (Batch
+                        header + CRC + Offset)</text>
+
+                    <!-- HTTP -->
+                    <text x="142" y="192" font-family="sans-serif" font-size="9"
+                        font-weight="bold" fill="#334155"
+                        text-anchor="end">HTTP/1.1 POST</text>
+                    <rect x="150" y="179" width="470" height="18" rx="3"
+                        fill="#dc2626" />
+                    <text x="614" y="192" font-family="sans-serif"
+                        font-size="8.5" font-weight="bold" fill="#ffffff"
+                        text-anchor="end">250–800+ Bytes (ASCII Headers)</text>
+                </svg>
+                <div class="diagram-caption">Figure 2: Per-message framing
+                    overhead comparison across all six evaluated
+                    protocols.</div>
+            </div>
+
+            <div class="diagram-card">
+                <svg width="100%" style="max-width:680px;" height="285"
+                    viewBox="0 0 680 285" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Legend -->
+                    <rect x="45" y="8" width="11" height="11" fill="#0284c7" />
+                    <text x="60" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">MQTT</text>
+
+                    <rect x="115" y="8" width="11" height="11" fill="#0d9488" />
+                    <text x="130" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">Zyre (ZRE)</text>
+
+                    <rect x="205" y="8" width="11" height="11" fill="#059669" />
+                    <text x="220" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">Raw ZeroMQ</text>
+
+                    <rect x="305" y="8" width="11" height="11" fill="#d97706" />
+                    <text x="320" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">Apache Kafka</text>
+
+                    <rect x="415" y="8" width="11" height="11" fill="#6366f1" />
+                    <text x="430" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">Custom TCP</text>
+
+                    <rect x="520" y="8" width="11" height="11" fill="#dc2626" />
+                    <text x="535" y="17" font-family="sans-serif" font-size="8"
+                        font-weight="bold" fill="#0f172a">HTTP/REST</text>
+
+                    <!-- Grid -->
+                    <line x1="175" y1="28" x2="175" y2="258" stroke="#94a3b8"
+                        stroke-width="1.5" />
+                    <line x1="270" y1="28" x2="270" y2="258" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="365" y1="28" x2="365" y2="258" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="460" y1="28" x2="460" y2="258" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="555" y1="28" x2="555" y2="258" stroke="#e2e8f0"
+                        stroke-width="1" />
+                    <line x1="650" y1="28" x2="650" y2="258" stroke="#e2e8f0"
+                        stroke-width="1" />
+
+                    <text x="175" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">0</text>
+                    <text x="270" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">2</text>
+                    <text x="365" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">4</text>
+                    <text x="460" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">6</text>
+                    <text x="555" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">8</text>
+                    <text x="650" y="272" font-family="sans-serif" font-size="8"
+                        fill="#475569" text-anchor="middle">10 (Best)</text>
+
+                    <!-- Cat 1: Zero-Conf Service Discovery -->
+                    <text x="167" y="50" font-family="sans-serif"
+                        font-size="8.3" font-weight="bold" fill="#0f172a"
+                        text-anchor="end">Zero-Conf Service Discovery</text>
+                    <rect x="175" y="32" width="142" height="5"
+                        fill="#0284c7" />
+                    <rect x="175" y="38" width="465" height="5"
+                        fill="#0d9488" />
+                    <rect x="175" y="44" width="71" height="5" fill="#059669" />
+                    <rect x="175" y="50" width="190" height="5"
+                        fill="#d97706" />
+                    <rect x="175" y="56" width="48" height="5" fill="#6366f1" />
+                    <rect x="175" y="62" width="166" height="5"
+                        fill="#dc2626" />
+
+                    <!-- Cat 2: Unreliable WAN / Offline Queue -->
+                    <text x="167" y="94" font-family="sans-serif"
+                        font-size="8.3" font-weight="bold" fill="#0f172a"
+                        text-anchor="end">Unreliable WAN / Offline Queue</text>
+                    <rect x="175" y="76" width="451" height="5"
+                        fill="#0284c7" />
+                    <rect x="175" y="82" width="237" height="5"
+                        fill="#0d9488" />
+                    <rect x="175" y="88" width="213" height="5"
+                        fill="#059669" />
+                    <rect x="175" y="94" width="356" height="5"
+                        fill="#d97706" />
+                    <rect x="175" y="100" width="166" height="5"
+                        fill="#6366f1" />
+                    <rect x="175" y="106" width="190" height="5"
+                        fill="#dc2626" />
+
+                    <!-- Cat 3: Sub-Millisecond Latency -->
+                    <text x="167" y="138" font-family="sans-serif"
+                        font-size="8.3" font-weight="bold" fill="#0f172a"
+                        text-anchor="end">Sub-Millisecond Latency</text>
+                    <rect x="175" y="120" width="356" height="5"
+                        fill="#0284c7" />
+                    <rect x="175" y="126" width="442" height="5"
+                        fill="#0d9488" />
+                    <rect x="175" y="132" width="456" height="5"
+                        fill="#059669" />
+                    <rect x="175" y="138" width="308" height="5"
+                        fill="#d97706" />
+                    <rect x="175" y="144" width="465" height="5"
+                        fill="#6366f1" />
+                    <rect x="175" y="150" width="190" height="5"
+                        fill="#dc2626" />
+
+                    <!-- Cat 4: Edge / Embedded Efficiency -->
+                    <text x="167" y="182" font-family="sans-serif"
+                        font-size="8.3" font-weight="bold" fill="#0f172a"
+                        text-anchor="end">Edge / Embedded Efficiency</text>
+                    <rect x="175" y="164" width="451" height="5"
+                        fill="#0284c7" />
+                    <rect x="175" y="170" width="356" height="5"
+                        fill="#0d9488" />
+                    <rect x="175" y="176" width="380" height="5"
+                        fill="#059669" />
+                    <rect x="175" y="182" width="95" height="5"
+                        fill="#d97706" />
+                    <rect x="175" y="188" width="470" height="5"
+                        fill="#6366f1" />
+                    <rect x="175" y="194" width="237" height="5"
+                        fill="#dc2626" />
+
+                    <!-- Cat 5: Dynamic Group / Topic Routing -->
+                    <text x="167" y="226" font-family="sans-serif"
+                        font-size="8.3" font-weight="bold" fill="#0f172a"
+                        text-anchor="end">Dynamic Group / Topic Routing</text>
+                    <rect x="175" y="208" width="460" height="5"
+                        fill="#0284c7" />
+                    <rect x="175" y="214" width="418" height="5"
+                        fill="#0d9488" />
+                    <rect x="175" y="220" width="308" height="5"
+                        fill="#059669" />
+                    <rect x="175" y="226" width="380" height="5"
+                        fill="#d97706" />
+                    <rect x="175" y="232" width="95" height="5"
+                        fill="#6366f1" />
+                    <rect x="175" y="238" width="118" height="5"
+                        fill="#dc2626" />
+                </svg>
+                <div class="diagram-caption">Figure 3: Multi-dimensional
+                    validation scores (1–10) contrasting Zyre's P2P discovery
+                    &amp; speed against MQTT's WAN resilience.</div>
+            </div>
+
+            <h2>4. Why This Stack Was Chosen for the Medical Device</h2>
+            <div class="decision-callout">
+                <h3>Architectural Decision Summary</h3>
+                <ul>
+                    <li><strong>Why not MQTT or Kafka?</strong> Both require a
+                        heavy external broker daemon and static endpoint
+                        configuration, and Kafka's JVM/disk footprint is
+                        unsuitable for deterministic C++ medical consoles
+                        operating without cloud connectivity.</li>
+                    <li><strong>Why not HTTP/REST or Custom TCP?</strong> HTTP's
+                        250–800+ byte header overhead and synchronous
+                        request/response blocking add unacceptable latency for
+                        high-frequency telemetry (<code>LASER_SET</code>,
+                        <code>TEMPERATURE_SET</code>), while raw custom TCP
+                        lacks dynamic endpoint discovery and standardized retry
+                        patterns.</li>
+                    <li><strong>Why Zyre + ZeroMQ Patterns?</strong>
+                        <strong>Zyre</strong> solved zero-configuration endpoint
+                        discovery and immediate node-disconnect detection
+                        (<code>EVASIVE</code>/<code>SILENT</code>), while
+                        layered <strong>ZeroMQ</strong> patterns provided
+                        last-value state replay (<code>XPUB/XSUB</code> cache),
+                        liveness-monitored RPC (<code>Majordomo</code> with 2.5s
+                        heartbeats), and disk-backed crash recovery
+                        (<code>Titanic</code> UUID request queues).</li>
+                </ul>
+            </div>
+
+            <a href="medical-device-software.html" class="back-link">&larr; Back
+                to Medical-Device Software Case Study</a>
+        </main>
+    </body>
+</html>
