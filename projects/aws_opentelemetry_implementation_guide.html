@@ -1,500 +1,956 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>Implementing OpenTelemetry on AWS — Architecture &amp; Deployment Guide</title>
-<style>
-  @page {
-    size: letter;
-    margin: 0.55in 0.6in;
-    @bottom-right {
-      content: "Page " counter(page) " of " counter(pages);
-      font-family: 'DejaVu Sans', Arial, sans-serif;
-      font-size: 8.5pt;
-      color: #64748b;
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Implementing OpenTelemetry on AWS | Alexander Rayev</title>
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../style.css">
+    <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --radius: 10px;
     }
-    @bottom-left {
-      content: "OpenTelemetry on AWS (ADOT) — Reference Architecture";
-      font-family: 'DejaVu Sans', Arial, sans-serif;
-      font-size: 8.5pt;
-      color: #64748b;
+    * {
+      box-sizing: border-box;
     }
-  }
-  body {
-    font-family: 'DejaVu Sans', Arial, sans-serif;
-    color: #1e293b;
-    font-size: 9.8pt;
-    line-height: 1.45;
-    margin: 0;
-    padding: 0;
-  }
-  .header-banner {
-    background-color: #0f172a;
-    color: #ffffff;
-    padding: 18px 22px;
-    border-radius: 6px;
-    margin-bottom: 16px;
-    border-left: 6px solid #f59e0b;
-  }
-  .header-banner h1 {
-    margin: 0 0 6px 0;
-    font-size: 17pt;
-    letter-spacing: -0.2px;
-  }
-  .header-banner p {
-    margin: 0;
-    font-size: 9.5pt;
-    color: #cbd5e1;
-  }
-  h2 {
-    font-size: 12.5pt;
-    color: #0f172a;
-    border-bottom: 1.5px solid #e2e8f0;
-    padding-bottom: 4px;
-    margin-top: 16px;
-    margin-bottom: 8px;
-    break-after: avoid;
-  }
-  h3 {
-    font-size: 10.5pt;
-    color: #1e3a8a;
-    margin-top: 12px;
-    margin-bottom: 5px;
-    break-after: avoid;
-  }
-  p {
-    margin: 0 0 8px 0;
-  }
-  ul {
-    margin: 0 0 10px 0;
-    padding-left: 18px;
-  }
-  li {
-    margin-bottom: 4px;
-  }
-  .diagram-box {
-    margin: 12px 0 14px 0;
-    break-inside: avoid;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 10px 0 14px 0;
-    font-size: 8.8pt;
-    break-inside: avoid;
-  }
-  th {
-    background-color: #1e293b;
-    color: #ffffff;
-    text-align: left;
-    padding: 7px 9px;
-    font-weight: bold;
-  }
-  td {
-    padding: 6px 9px;
-    border: 1px solid #cbd5e1;
-    vertical-align: top;
-  }
-  tr:nth-child(even) td {
-    background-color: #f8fafc;
-  }
-  code {
-    font-family: 'DejaVu Sans Mono', monospace;
-    background-color: #f1f5f9;
-    padding: 1px 4px;
-    border-radius: 3px;
-    font-size: 8.6pt;
-    color: #0f172a;
-  }
-  pre {
-    background-color: #0f172a;
-    color: #e2e8f0;
-    padding: 10px 12px;
-    border-radius: 5px;
-    font-family: 'DejaVu Sans Mono', monospace;
-    font-size: 8.2pt;
-    line-height: 1.38;
-    overflow-x: hidden;
-    margin: 8px 0 12px 0;
-    break-inside: avoid;
-  }
-  .callout {
-    background-color: #eff6ff;
-    border-left: 4px solid #2563eb;
-    padding: 9px 12px;
-    border-radius: 4px;
-    margin: 10px 0;
-    font-size: 9.2pt;
-    break-inside: avoid;
-  }
-  .page-break {
-    break-before: page;
-  }
-</style>
-</head>
-<body>
-
-<div class="header-banner">
-  <h1>Implementing OpenTelemetry on AWS</h1>
-  <p>Reference Architecture, Deployment Topologies, Collector Pipelines &amp; IAM Security Guide using AWS Distro for OpenTelemetry (ADOT)</p>
-</div>
-
-<p><strong>Core Strategy:</strong> Instrument workloads once with upstream OpenTelemetry SDKs or the <strong>AWS Distro for OpenTelemetry (ADOT)</strong>, forward signals over OTLP to a local ADOT Collector (or CloudWatch Agent), and export telemetry to AWS-native or hybrid observability backends without vendor lock-in.</p>
-
-<div class="diagram-box">
-  
-<svg viewBox="0 0 820 340" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'DejaVu Sans', Arial, sans-serif;">
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2b3a4a"/>
-    </marker>
-    <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
-    </marker>
-    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
-    </marker>
-    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
-    </marker>
-    <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
-    </marker>
-  </defs>
-
-  <!-- Background Frame -->
-  <rect x="2" y="2" width="816" height="336" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="18" y="26" font-size="13" font-weight="bold" fill="#0f172a">Figure 1: End-to-End OpenTelemetry (ADOT) Architecture on AWS</text>
-
-  <!-- Zone 1: Compute & Instrumentation -->
-  <rect x="16" y="42" width="230" height="280" rx="6" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
-  <text x="28" y="62" font-size="11" font-weight="bold" fill="#1e3a8a">1. Application &amp; Instrumentation</text>
-
-  <rect x="28" y="76" width="206" height="68" rx="5" fill="#ffffff" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="38" y="95" font-size="10.5" font-weight="bold" fill="#1e40af">Auto-Instrumentation (Zero-Code)</text>
-  <text x="38" y="111" font-size="9.5" fill="#334155">• ADOT Agents (Python, Java, Node, .NET)</text>
-  <text x="38" y="125" font-size="9.5" fill="#334155">• CloudWatch Application Signals</text>
-  <text x="38" y="138" font-size="9" fill="#64748b">Captures HTTP, AWS SDK, DB queries</text>
-
-  <rect x="28" y="156" width="206" height="74" rx="5" fill="#ffffff" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="38" y="175" font-size="10.5" font-weight="bold" fill="#1e40af">Manual OTel SDK + AWS Extensions</text>
-  <text x="38" y="191" font-size="9.5" fill="#334155">• Custom Spans &amp; Business Metrics</text>
-  <text x="38" y="205" font-size="9.5" fill="#334155">• AWS X-Ray ID Generator &amp; Propagator</text>
-  <text x="38" y="219" font-size="9" fill="#64748b">Propagates context across SQS / SNS</text>
-
-  <rect x="28" y="242" width="206" height="68" rx="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1"/>
-  <text x="38" y="260" font-size="10" font-weight="bold" fill="#0369a1">Resource &amp; Context Enrichment</text>
-  <text x="38" y="275" font-size="9" fill="#0f172a">• EC2 / ECS / EKS / Lambda Metadata</text>
-  <text x="38" y="289" font-size="9" fill="#0f172a">• W3C TraceContext + X-Ray Headers</text>
-  <text x="38" y="302" font-size="9" fill="#0f172a">• OTLP Exporter (localhost)</text>
-
-  <!-- Arrow Zone 1 -> Zone 2 -->
-  <line x1="246" y1="182" x2="294" y2="182" stroke="#2b3a4a" stroke-width="2" marker-end="url(#arrow)"/>
-  <rect x="249" y="148" width="42" height="28" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
-  <text x="270" y="160" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#92400e">OTLP</text>
-  <text x="270" y="171" text-anchor="middle" font-size="8" fill="#92400e">4317/4318</text>
-
-  <!-- Zone 2: ADOT Collector Pipeline -->
-  <rect x="298" y="42" width="234" height="280" rx="6" fill="#fefce8" stroke="#fde047" stroke-width="1.2"/>
-  <text x="310" y="62" font-size="11" font-weight="bold" fill="#854d0e">2. ADOT Collector Pipeline</text>
-
-  <!-- Receivers -->
-  <rect x="312" y="76" width="206" height="52" rx="5" fill="#ffffff" stroke="#eab308" stroke-width="1.2"/>
-  <text x="322" y="94" font-size="10.5" font-weight="bold" fill="#854d0e">Receivers</text>
-  <text x="322" y="109" font-size="9.5" fill="#334155">• otlp (gRPC :4317, HTTP :4318)</text>
-  <text x="322" y="122" font-size="9.5" fill="#334155">• prometheus / awsecscontainermetrics</text>
-
-  <line x1="415" y1="128" x2="415" y2="146" stroke="#854d0e" stroke-width="1.5" marker-end="url(#arrow)"/>
-
-  <!-- Processors -->
-  <rect x="312" y="148" width="206" height="68" rx="5" fill="#ffffff" stroke="#eab308" stroke-width="1.2"/>
-  <text x="322" y="166" font-size="10.5" font-weight="bold" fill="#854d0e">Processors</text>
-  <text x="322" y="181" font-size="9.5" fill="#334155">• memory_limiter &amp; batch (buffering)</text>
-  <text x="322" y="195" font-size="9.5" fill="#334155">• resourcedetection (AWS IAM / ARN)</text>
-  <text x="322" y="209" font-size="9.5" fill="#334155">• filter / attributes / tail_sampling</text>
-
-  <line x1="415" y1="216" x2="415" y2="234" stroke="#854d0e" stroke-width="1.5" marker-end="url(#arrow)"/>
-
-  <!-- Exporters + IAM -->
-  <rect x="312" y="236" width="206" height="74" rx="5" fill="#ffffff" stroke="#eab308" stroke-width="1.2"/>
-  <text x="322" y="254" font-size="10.5" font-weight="bold" fill="#854d0e">Exporters &amp; SigV4 Auth</text>
-  <text x="322" y="269" font-size="9.5" fill="#334155">• awsxray / awsemf / awscloudwatchlogs</text>
-  <text x="322" y="283" font-size="9.5" fill="#334155">• prometheusremotewrite (SigV4 signed)</text>
-  <text x="322" y="297" font-size="9" fill="#0f766e" font-weight="bold">IAM Role: IRSA / Task Role / Exec Role</text>
-
-  <!-- Arrows Zone 2 -> Zone 3 -->
-  <line x1="532" y1="105" x2="578" y2="105" stroke="#d97706" stroke-width="1.8" marker-end="url(#arrow-orange)"/>
-  <line x1="532" y1="175" x2="578" y2="175" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
-  <line x1="532" y1="238" x2="578" y2="238" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-green)"/>
-  <line x1="532" y1="292" x2="578" y2="292" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
-
-  <!-- Zone 3: AWS & Hybrid Backends -->
-  <rect x="582" y="42" width="222" height="280" rx="6" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
-  <text x="594" y="62" font-size="11" font-weight="bold" fill="#14532d">3. Observability Backends</text>
-
-  <!-- Traces -->
-  <rect x="594" y="74" width="198" height="58" rx="5" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.2"/>
-  <text x="604" y="91" font-size="10" font-weight="bold" fill="#b45309">Traces: AWS X-Ray / CW</text>
-  <text x="604" y="106" font-size="9" fill="#334155">Service maps, latency bottlenecks,</text>
-  <text x="604" y="119" font-size="9" fill="#334155">CloudWatch Transaction Search</text>
-
-  <!-- Metrics -->
-  <rect x="594" y="142" width="198" height="62" rx="5" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.2"/>
-  <text x="604" y="159" font-size="10" font-weight="bold" fill="#1d4ed8">Metrics: AMP &amp; CloudWatch</text>
-  <text x="604" y="174" font-size="9" fill="#334155">Amazon Managed Prometheus (PromQL)</text>
-  <text x="604" y="187" font-size="9" fill="#334155">&amp; CloudWatch Metrics (EMF)</text>
-
-  <!-- Logs -->
-  <rect x="594" y="214" width="198" height="52" rx="5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.2"/>
-  <text x="604" y="231" font-size="10" font-weight="bold" fill="#047857">Logs: CloudWatch / OpenSearch</text>
-  <text x="604" y="246" font-size="9" fill="#334155">Correlated logs via trace_id &amp; span_id</text>
-
-  <!-- Hybrid / Visualization -->
-  <rect x="594" y="274" width="198" height="38" rx="5" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.2"/>
-  <text x="604" y="290" font-size="9.5" font-weight="bold" fill="#5b21b6">Visualization &amp; Hybrid Export</text>
-  <text x="604" y="303" font-size="8.8" fill="#334155">Amazon Managed Grafana / Datadog</text>
-</svg>
-
-</div>
-
-<h2>1. Application Instrumentation Options</h2>
-<ul>
-  <li><strong>Zero-Code Auto-Instrumentation (Fastest Rollout):</strong> Attach ADOT auto-instrumentation agents (for Python, Java, Node.js, .NET) or enable <strong>Amazon CloudWatch Application Signals</strong> on EKS, ECS, EC2, or Lambda. This automatically captures inbound/outbound HTTP calls, AWS SDK requests (S3, DynamoDB, SQS), and database queries with zero application code edits.</li>
-  <li><strong>Manual SDK + AWS Extensions:</strong> Use standard OpenTelemetry SDKs paired with the <strong>AWS X-Ray ID Generator</strong> (producing X-Ray-compatible 128-bit trace IDs) and <strong>AWS X-Ray / W3C Propagators</strong> when you need custom spans, business metrics, or trace context propagation across asynchronous AWS messaging (SQS, SNS, EventBridge).</li>
-</ul>
-
-<h2>2. Compute-Specific Collector Deployment Topologies</h2>
-<p>Applications emit OTLP over localhost (ports <code>4317</code> gRPC or <code>4318</code> HTTP) to a co-located collector that handles batching, AWS resource metadata enrichment, and SigV4 request signing.</p>
-
-<div class="diagram-box">
-  
-<svg viewBox="0 0 820 330" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'DejaVu Sans', Arial, sans-serif;">
-  <defs>
-    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-    </marker>
-  </defs>
-
-  <rect x="2" y="2" width="816" height="326" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="18" y="25" font-size="13" font-weight="bold" fill="#0f172a">Figure 2: ADOT Collector Deployment Topologies Across AWS Compute</text>
-
-  <!-- Card 1: Amazon EKS -->
-  <rect x="16" y="40" width="190" height="274" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1.3"/>
-  <rect x="16" y="40" width="190" height="28" rx="6" fill="#2563eb"/>
-  <text x="111" y="58" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">Amazon EKS</text>
-
-  <rect x="26" y="78" width="170" height="62" rx="4" fill="#eff6ff" stroke="#93c5fd"/>
-  <text x="34" y="94" font-size="9.5" font-weight="bold" fill="#1e3a8a">ADOT EKS Add-on</text>
-  <text x="34" y="108" font-size="8.8" fill="#334155">Deploys OTel Operator;</text>
-  <text x="34" y="120" font-size="8.8" fill="#334155">auto-injects SDKs via</text>
-  <text x="34" y="132" font-size="8.8" fill="#334155">Pod annotations.</text>
-
-  <line x1="111" y1="140" x2="111" y2="156" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="26" y="158" width="170" height="68" rx="4" fill="#fefce8" stroke="#fde047"/>
-  <text x="34" y="174" font-size="9.5" font-weight="bold" fill="#854d0e">DaemonSet / Sidecar</text>
-  <text x="34" y="188" font-size="8.8" fill="#334155">Node DaemonSet collects</text>
-  <text x="34" y="200" font-size="8.8" fill="#334155">pod OTLP + kubelet</text>
-  <text x="34" y="212" font-size="8.8" fill="#334155">metrics; optional Gateway.</text>
-
-  <line x1="111" y1="226" x2="111" y2="242" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="26" y="244" width="170" height="58" rx="4" fill="#f0fdf4" stroke="#86efac"/>
-  <text x="34" y="260" font-size="9.5" font-weight="bold" fill="#14532d">IAM Auth: IRSA / Pod ID</text>
-  <text x="34" y="274" font-size="8.8" fill="#334155">ServiceAccount bound to</text>
-  <text x="34" y="286" font-size="8.8" fill="#334155">fine-grained IAM policies.</text>
-
-  <!-- Card 2: Amazon ECS / Fargate -->
-  <rect x="216" y="40" width="190" height="274" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="1.3"/>
-  <rect x="216" y="40" width="190" height="28" rx="6" fill="#0284c7"/>
-  <text x="311" y="58" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">Amazon ECS / Fargate</text>
-
-  <rect x="226" y="78" width="170" height="62" rx="4" fill="#e0f2fe" stroke="#7dd3fc"/>
-  <text x="234" y="94" font-size="9.5" font-weight="bold" fill="#0c4a6e">App Container</text>
-  <text x="234" y="108" font-size="8.8" fill="#334155">OTel SDK sends OTLP</text>
-  <text x="234" y="120" font-size="8.8" fill="#334155">over localhost:4317 inside</text>
-  <text x="234" y="132" font-size="8.8" fill="#334155">shared task network.</text>
-
-  <line x1="311" y1="140" x2="311" y2="156" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="226" y="158" width="170" height="68" rx="4" fill="#fefce8" stroke="#fde047"/>
-  <text x="234" y="174" font-size="9.5" font-weight="bold" fill="#854d0e">ADOT Sidecar Container</text>
-  <text x="234" y="188" font-size="8.8" fill="#334155">aws-otel-collector image;</text>
-  <text x="234" y="200" font-size="8.8" fill="#334155">YAML config loaded via</text>
-  <text x="234" y="212" font-size="8.8" fill="#334155">SSM Parameter Store.</text>
-
-  <line x1="311" y1="226" x2="311" y2="242" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="226" y="244" width="170" height="58" rx="4" fill="#f0fdf4" stroke="#86efac"/>
-  <text x="234" y="260" font-size="9.5" font-weight="bold" fill="#14532d">IAM Auth: Task Role</text>
-  <text x="234" y="274" font-size="8.8" fill="#334155">taskRoleArn grants</text>
-  <text x="234" y="286" font-size="8.8" fill="#334155">X-Ray, CW &amp; AMP write.</text>
-
-  <!-- Card 3: AWS Lambda -->
-  <rect x="416" y="40" width="190" height="274" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.3"/>
-  <rect x="416" y="40" width="190" height="28" rx="6" fill="#d97706"/>
-  <text x="511" y="58" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">AWS Lambda</text>
-
-  <rect x="426" y="78" width="170" height="62" rx="4" fill="#fffbeb" stroke="#fcd34d"/>
-  <text x="434" y="94" font-size="9.5" font-weight="bold" fill="#92400e">Handler + Exec Wrapper</text>
-  <text x="434" y="108" font-size="8.8" fill="#334155">AWS_LAMBDA_EXEC_WRAPPER</text>
-  <text x="434" y="120" font-size="8.8" fill="#334155">=/opt/otel-instrument</text>
-  <text x="434" y="132" font-size="8.8" fill="#334155">wraps cold/warm starts.</text>
-
-  <line x1="511" y1="140" x2="511" y2="156" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="426" y="158" width="170" height="68" rx="4" fill="#fefce8" stroke="#fde047"/>
-  <text x="434" y="174" font-size="9.5" font-weight="bold" fill="#854d0e">ADOT Lambda Layer</text>
-  <text x="434" y="188" font-size="8.8" fill="#334155">Embeds auto-SDK +</text>
-  <text x="434" y="200" font-size="8.8" fill="#334155">in-process Collector</text>
-  <text x="434" y="212" font-size="8.8" fill="#334155">extension; flushes on end.</text>
-
-  <line x1="511" y1="226" x2="511" y2="242" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="426" y="244" width="170" height="58" rx="4" fill="#f0fdf4" stroke="#86efac"/>
-  <text x="434" y="260" font-size="9.5" font-weight="bold" fill="#14532d">IAM Auth: Execution Role</text>
-  <text x="434" y="274" font-size="8.8" fill="#334155">Function execution role</text>
-  <text x="434" y="286" font-size="8.8" fill="#334155">authorizes telemetry flush.</text>
-
-  <!-- Card 4: Amazon EC2 -->
-  <rect x="616" y="40" width="188" height="274" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.3"/>
-  <rect x="616" y="40" width="188" height="28" rx="6" fill="#059669"/>
-  <text x="710" y="58" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">Amazon EC2</text>
-
-  <rect x="626" y="78" width="168" height="62" rx="4" fill="#ecfdf5" stroke="#6ee7b7"/>
-  <text x="634" y="94" font-size="9.5" font-weight="bold" fill="#065f46">Host Process / JVM</text>
-  <text x="634" y="108" font-size="8.8" fill="#334155">Java -javaagent or Python</text>
-  <text x="634" y="120" font-size="8.8" fill="#334155">opentelemetry-instrument</text>
-  <text x="634" y="132" font-size="8.8" fill="#334155">sends OTLP locally.</text>
-
-  <line x1="710" y1="140" x2="710" y2="156" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="626" y="158" width="168" height="68" rx="4" fill="#fefce8" stroke="#fde047"/>
-  <text x="634" y="174" font-size="9.5" font-weight="bold" fill="#854d0e">Systemd / CW Agent</text>
-  <text x="634" y="188" font-size="8.8" fill="#334155">Installed via SSM</text>
-  <text x="634" y="200" font-size="8.8" fill="#334155">Distributor; scrapes host</text>
-  <text x="634" y="212" font-size="8.8" fill="#334155">&amp; receives app OTLP.</text>
-
-  <line x1="710" y1="226" x2="710" y2="242" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-  <rect x="626" y="244" width="168" height="58" rx="4" fill="#f0fdf4" stroke="#86efac"/>
-  <text x="634" y="260" font-size="9.5" font-weight="bold" fill="#14532d">IAM Auth: Instance Profile</text>
-  <text x="634" y="274" font-size="8.8" fill="#334155">IMDSv2 credentials sign</text>
-  <text x="634" y="286" font-size="8.8" fill="#334155">outgoing AWS API calls.</text>
-</svg>
-
-</div>
-
-<table>
-  <thead>
-    <tr>
-      <th style="width: 17%;">AWS Compute</th>
-      <th style="width: 28%;">Collector Deployment Pattern</th>
-      <th style="width: 30%;">Configuration &amp; Injection</th>
-      <th style="width: 25%;">IAM Authentication</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Amazon EKS</strong></td>
-      <td>ADOT EKS Add-on (Operator) + DaemonSet (node metrics/OTLP) + optional Gateway Deployment</td>
-      <td>Annotate Pods with <code>instrumentation.opentelemetry.io/inject-python: "true"</code> (or Java/Node/.NET)</td>
-      <td>EKS Pod Identity or IRSA bound to Collector ServiceAccount</td>
-    </tr>
-    <tr>
-      <td><strong>Amazon ECS / Fargate</strong></td>
-      <td><code>aws-otel-collector</code> sidecar container inside the ECS Task Definition</td>
-      <td>Pass YAML via <code>AOT_CONFIG_CONTENT</code> env var or AWS SSM Parameter Store</td>
-      <td>ECS Task Role (<code>taskRoleArn</code>)</td>
-    </tr>
-    <tr>
-      <td><strong>AWS Lambda</strong></td>
-      <td>AWS-managed ADOT Lambda Layer (embeds SDK + internal Collector extension)</td>
-      <td>Set <code>AWS_LAMBDA_EXEC_WRAPPER=/opt/otel-instrument</code>; optional custom <code>collector.yaml</code></td>
-      <td>Lambda Function Execution Role</td>
-    </tr>
-    <tr>
-      <td><strong>Amazon EC2</strong></td>
-      <td>ADOT Collector RPM/DEB package or Unified CloudWatch Agent with OTLP receiver</td>
-      <td>Deploy and manage config centrally via AWS Systems Manager Distributor</td>
-      <td>EC2 IAM Instance Profile (IMDSv2)</td>
-    </tr>
-  </tbody>
-</table>
-
-<div class="page-break"></div>
-
-<h2>3. End-to-End Trace &amp; Signal Correlation Flow</h2>
-<p>When an inbound request enters AWS, the Edge/ALB or API Gateway injects an initial trace header. Each microservice propagates context downstream and asynchronously ships traces, metrics, and trace-correlated logs to the ADOT Collector.</p>
-
-<div class="diagram-box">
-  
-<svg viewBox="0 0 820 270" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family: 'DejaVu Sans', Arial, sans-serif;">
-  <defs>
-    <marker id="seq-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
-    </marker>
-    <marker id="seq-dash" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
-    </marker>
-  </defs>
-
-  <rect x="2" y="2" width="816" height="266" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-  <text x="18" y="24" font-size="13" font-weight="bold" fill="#0f172a">Figure 3: Distributed Trace Propagation &amp; Signal Fan-Out Lifecycle</text>
-
-  <!-- Actors -->
-  <rect x="28" y="38" width="120" height="30" rx="5" fill="#1e3a8a"/>
-  <text x="88" y="57" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">API Gateway / ALB</text>
-  <line x1="88" y1="68" x2="88" y2="252" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
-
-  <rect x="208" y="38" width="130" height="30" rx="5" fill="#2563eb"/>
-  <text x="273" y="57" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">Service A (OTel SDK)</text>
-  <line x1="273" y1="68" x2="273" y2="252" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
-
-  <rect x="398" y="38" width="130" height="30" rx="5" fill="#0284c7"/>
-  <text x="463" y="57" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">SQS / Downstream Svc</text>
-  <line x1="463" y1="68" x2="463" y2="252" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
-
-  <rect x="588" y="38" width="110" height="30" rx="5" fill="#d97706"/>
-  <text x="643" y="57" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">ADOT Collector</text>
-  <line x1="643" y1="68" x2="643" y2="252" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
-
-  <rect x="720" y="38" width="84" height="30" rx="5" fill="#059669"/>
-  <text x="762" y="57" text-anchor="middle" font-size="10" font-weight="bold" fill="#ffffff">AWS Backends</text>
-  <line x1="762" y1="68" x2="762" y2="252" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"/>
-
-  <!-- Step 1 -->
-  <line x1="88" y1="90" x2="270" y2="90" stroke="#1e293b" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-  <text x="179" y="84" text-anchor="middle" font-size="8.8" fill="#0f172a">1. HTTP Request + X-Amzn-Trace-Id</text>
-
-  <!-- Step 2 -->
-  <line x1="273" y1="118" x2="460" y2="118" stroke="#1e293b" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-  <text x="366" y="112" text-anchor="middle" font-size="8.8" fill="#0f172a">2. Inject traceparent &amp; X-Ray header</text>
-
-  <!-- Step 3 -->
-  <line x1="463" y1="142" x2="276" y2="142" stroke="#64748b" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#seq-dash)"/>
-  <text x="366" y="136" text-anchor="middle" font-size="8.5" fill="#475569">3. Child span context &amp; response</text>
-
-  <!-- Step 4 -->
-  <line x1="273" y1="170" x2="640" y2="170" stroke="#1e293b" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-  <text x="456" y="164" text-anchor="middle" font-size="8.8" fill="#0f172a">4. Async OTLP Export (Traces + Metrics + Logs with trace_id)</text>
-
-  <!-- Step 5 -->
-  <line x1="463" y1="194" x2="640" y2="194" stroke="#1e293b" stroke-width="1.5" marker-end="url(#seq-arr)"/>
-  <text x="551" y="188" text-anchor="middle" font-size="8.8" fill="#0f172a">5. Downstream OTLP Spans</text>
-
-  <!-- Step 6 -->
-  <line x1="643" y1="224" x2="759" y2="224" stroke="#059669" stroke-width="1.8" marker-end="url(#seq-arr)"/>
-  <text x="701" y="212" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#065f46">6. Batch + SigV4</text>
-  <text x="701" y="236" text-anchor="middle" font-size="8" fill="#065f46">X-Ray / AMP / CW</text>
-</svg>
-
-</div>
-
-<h2>4. Production ADOT Collector Configuration (<code>config.yaml</code>)</h2>
-<p>The snippet below configures an ADOT Collector receiving OTLP traffic, attaching AWS infrastructure attributes, and routing traces to <strong>AWS X-Ray</strong>, metrics to <strong>Amazon Managed Service for Prometheus (AMP)</strong>, and logs to <strong>Amazon CloudWatch Logs</strong>.</p>
-
-<pre>receivers:
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Top Navigation matching portfolio header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Main Content Container */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2.25rem 1.5rem 4rem;
+    }
+    .breadcrumb {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+    }
+    .breadcrumb a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .breadcrumb a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    /* Hero Section */
+    .hero {
+      margin-bottom: 2rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.75rem 0;
+      color: var(--text);
+    }
+    .hero .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      margin: 0 0 1.5rem 0;
+      max-width: 780px;
+    }
+
+    /* 4-Card Metadata Grid matching portfolio case studies */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem;
+      margin: 1.5rem 0 2.25rem;
+    }
+    .meta-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+    }
+    .meta-label {
+      display: block;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Sections & Typography */
+    section {
+      margin-top: 2.5rem;
+    }
+    h2 {
+      font-size: 1.4rem;
+      letter-spacing: -0.015em;
+      margin: 0 0 0.85rem 0;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    p {
+      margin: 0 0 1rem 0;
+      color: #1e293b;
+    }
+    ul {
+      margin: 0 0 1.25rem 0;
+      padding-left: 1.35rem;
+    }
+    li {
+      margin-bottom: 0.55rem;
+      color: #1e293b;
+    }
+
+    /* Diagram Figure Frame */
+    figure.diagram-figure {
+      margin: 1.5rem 0 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+    }
+    figure.diagram-figure figcaption {
+      margin-top: 0.75rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.25rem 0 1.75rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Code & Callouts */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--surface-alt);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.86em;
+      color: #0f172a;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin: 1rem 0 1.5rem;
+    }
+    .callout {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      font-size: 0.95rem;
+    }
+    .callout a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .callout a:hover {
+      text-decoration: underline;
+    }
+
+    /* Tech Badges & Footer Navigation matching portfolio */
+    .tech-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .tech-tag {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 500;
+    }
+    .project-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+    .project-nav a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .project-nav a:hover {
+      text-decoration: underline;
+    }
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+  </head>
+  <body>
+
+    <header class="site-header">
+      <div class="nav-container">
+        <a class="brand" href="../index.html">Alexander Rayev</a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../index.html#projects">Projects</a>
+          <a href="../index.html#experience">Experience</a>
+          <a href="../index.html#patents">Patents</a>
+          <a href="../index.html#resume">Resume</a>
+          <a href="../index.html#contact">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../index.html">Home</a> &rsaquo; <a
+          href="../index.html#projects">Projects</a> &rsaquo; Implementing
+        OpenTelemetry on AWS
+      </nav>
+
+      <div class="hero">
+        <h1>Implementing OpenTelemetry on AWS</h1>
+        <p class="lead">
+          Reference architecture, compute deployment topologies, Collector
+          pipelines, and IAM security patterns using the AWS Distro for
+          OpenTelemetry (ADOT).
+        </p>
+
+        <div class="meta-grid">
+          <div class="meta-card">
+            <span class="meta-label">Theme</span>
+            <span class="meta-value">Cloud Observability &amp; Telemetry</span>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Role</span>
+            <span class="meta-value">Cloud &amp; Platform Architect</span>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Domain</span>
+            <span class="meta-value">Distributed Systems &amp; AWS</span>
+          </div>
+          <div class="meta-card">
+            <span class="meta-label">Targets</span>
+            <span class="meta-value">EKS, ECS Fargate, Lambda &amp; EC2</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="overview">
+        <h2>End-to-end ADOT architecture</h2>
+        <p>
+          <strong>Core Strategy:</strong> Instrument workloads once with
+          upstream OpenTelemetry SDKs or the <strong>AWS Distro for
+            OpenTelemetry (ADOT)</strong>, forward signals over OTLP to a
+          co-located ADOT Collector (or CloudWatch Agent), and export telemetry
+          to AWS-native or hybrid observability backends without vendor lock-in.
+        </p>
+
+        <figure class="diagram-figure">
+
+          <svg viewBox="0 0 820 340" width="100%"
+            xmlns="http://www.w3.org/2000/svg"
+            style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2b3a4a" />
+              </marker>
+              <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+              </marker>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+              </marker>
+              <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+              </marker>
+            </defs>
+
+            <rect x="2" y="2" width="816" height="336" rx="8" fill="#f8fafc"
+              stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="18" y="26" font-size="13" font-weight="bold"
+              fill="#0f172a">Figure 1: End-to-End OpenTelemetry (ADOT)
+              Architecture on AWS</text>
+
+            <!-- Zone 1: Compute & Instrumentation -->
+            <rect x="16" y="42" width="230" height="280" rx="6" fill="#eff6ff"
+              stroke="#93c5fd" stroke-width="1.2" />
+            <text x="28" y="62" font-size="11" font-weight="bold"
+              fill="#1e3a8a">1. Application &amp; Instrumentation</text>
+
+            <rect x="28" y="76" width="206" height="68" rx="5" fill="#ffffff"
+              stroke="#3b82f6" stroke-width="1.2" />
+            <text x="38" y="95" font-size="10.5" font-weight="bold"
+              fill="#1e40af">Auto-Instrumentation (Zero-Code)</text>
+            <text x="38" y="111" font-size="9.5" fill="#334155">• ADOT Agents
+              (Python, Java, Node, .NET)</text>
+            <text x="38" y="125" font-size="9.5" fill="#334155">• CloudWatch
+              Application Signals</text>
+            <text x="38" y="138" font-size="9" fill="#64748b">Captures HTTP, AWS
+              SDK, DB queries</text>
+
+            <rect x="28" y="156" width="206" height="74" rx="5" fill="#ffffff"
+              stroke="#3b82f6" stroke-width="1.2" />
+            <text x="38" y="175" font-size="10.5" font-weight="bold"
+              fill="#1e40af">Manual OTel SDK + AWS Extensions</text>
+            <text x="38" y="191" font-size="9.5" fill="#334155">• Custom Spans
+              &amp; Business Metrics</text>
+            <text x="38" y="205" font-size="9.5" fill="#334155">• AWS X-Ray ID
+              Generator &amp; Propagator</text>
+            <text x="38" y="219" font-size="9" fill="#64748b">Propagates context
+              across SQS / SNS</text>
+
+            <rect x="28" y="242" width="206" height="68" rx="5" fill="#e0f2fe"
+              stroke="#0284c7" stroke-width="1" />
+            <text x="38" y="260" font-size="10" font-weight="bold"
+              fill="#0369a1">Resource &amp; Context Enrichment</text>
+            <text x="38" y="275" font-size="9" fill="#0f172a">• EC2 / ECS / EKS
+              / Lambda Metadata</text>
+            <text x="38" y="289" font-size="9" fill="#0f172a">• W3C TraceContext
+              + X-Ray Headers</text>
+            <text x="38" y="302" font-size="9" fill="#0f172a">• OTLP Exporter
+              (localhost)</text>
+
+            <!-- Arrow Zone 1 -> Zone 2 -->
+            <line x1="246" y1="182" x2="294" y2="182" stroke="#2b3a4a"
+              stroke-width="2" marker-end="url(#arrow)" />
+            <rect x="249" y="148" width="42" height="28" rx="3" fill="#fef3c7"
+              stroke="#f59e0b" stroke-width="1" />
+            <text x="270" y="160" text-anchor="middle" font-size="8.5"
+              font-weight="bold" fill="#92400e">OTLP</text>
+            <text x="270" y="171" text-anchor="middle" font-size="8"
+              fill="#92400e">4317/4318</text>
+
+            <!-- Zone 2: ADOT Collector Pipeline -->
+            <rect x="298" y="42" width="234" height="280" rx="6" fill="#fefce8"
+              stroke="#fde047" stroke-width="1.2" />
+            <text x="310" y="62" font-size="11" font-weight="bold"
+              fill="#854d0e">2. ADOT Collector Pipeline</text>
+
+            <rect x="312" y="76" width="206" height="52" rx="5" fill="#ffffff"
+              stroke="#eab308" stroke-width="1.2" />
+            <text x="322" y="94" font-size="10.5" font-weight="bold"
+              fill="#854d0e">Receivers</text>
+            <text x="322" y="109" font-size="9.5" fill="#334155">• otlp (gRPC
+              :4317, HTTP :4318)</text>
+            <text x="322" y="122" font-size="9.5" fill="#334155">• prometheus /
+              awsecscontainermetrics</text>
+
+            <line x1="415" y1="128" x2="415" y2="146" stroke="#854d0e"
+              stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <rect x="312" y="148" width="206" height="68" rx="5" fill="#ffffff"
+              stroke="#eab308" stroke-width="1.2" />
+            <text x="322" y="166" font-size="10.5" font-weight="bold"
+              fill="#854d0e">Processors</text>
+            <text x="322" y="181" font-size="9.5" fill="#334155">•
+              memory_limiter &amp; batch (buffering)</text>
+            <text x="322" y="195" font-size="9.5" fill="#334155">•
+              resourcedetection (AWS IAM / ARN)</text>
+            <text x="322" y="209" font-size="9.5" fill="#334155">• filter /
+              attributes / tail_sampling</text>
+
+            <line x1="415" y1="216" x2="415" y2="234" stroke="#854d0e"
+              stroke-width="1.5" marker-end="url(#arrow)" />
+
+            <rect x="312" y="236" width="206" height="74" rx="5" fill="#ffffff"
+              stroke="#eab308" stroke-width="1.2" />
+            <text x="322" y="254" font-size="10.5" font-weight="bold"
+              fill="#854d0e">Exporters &amp; SigV4 Auth</text>
+            <text x="322" y="269" font-size="9.5" fill="#334155">• awsxray /
+              awsemf / awscloudwatchlogs</text>
+            <text x="322" y="283" font-size="9.5" fill="#334155">•
+              prometheusremotewrite (SigV4 signed)</text>
+            <text x="322" y="297" font-size="9" fill="#0f766e"
+              font-weight="bold">IAM Role: IRSA / Task Role / Exec Role</text>
+
+            <!-- Arrows Zone 2 -> Zone 3 -->
+            <line x1="532" y1="105" x2="578" y2="105" stroke="#d97706"
+              stroke-width="1.8" marker-end="url(#arrow-orange)" />
+            <line x1="532" y1="175" x2="578" y2="175" stroke="#2563eb"
+              stroke-width="1.8" marker-end="url(#arrow-blue)" />
+            <line x1="532" y1="238" x2="578" y2="238" stroke="#059669"
+              stroke-width="1.8" marker-end="url(#arrow-green)" />
+            <line x1="532" y1="292" x2="578" y2="292" stroke="#7c3aed"
+              stroke-width="1.8" marker-end="url(#arrow-purple)" />
+
+            <!-- Zone 3: AWS & Hybrid Backends -->
+            <rect x="582" y="42" width="222" height="280" rx="6" fill="#f0fdf4"
+              stroke="#86efac" stroke-width="1.2" />
+            <text x="594" y="62" font-size="11" font-weight="bold"
+              fill="#14532d">3. Observability Backends</text>
+
+            <rect x="594" y="74" width="198" height="58" rx="5" fill="#fffbeb"
+              stroke="#f59e0b" stroke-width="1.2" />
+            <text x="604" y="91" font-size="10" font-weight="bold"
+              fill="#b45309">Traces: AWS X-Ray / CW</text>
+            <text x="604" y="106" font-size="9" fill="#334155">Service maps,
+              latency bottlenecks,</text>
+            <text x="604" y="119" font-size="9" fill="#334155">CloudWatch
+              Transaction Search</text>
+
+            <rect x="594" y="142" width="198" height="62" rx="5" fill="#eff6ff"
+              stroke="#3b82f6" stroke-width="1.2" />
+            <text x="604" y="159" font-size="10" font-weight="bold"
+              fill="#1d4ed8">Metrics: AMP &amp; CloudWatch</text>
+            <text x="604" y="174" font-size="9" fill="#334155">Amazon Managed
+              Prometheus (PromQL)</text>
+            <text x="604" y="187" font-size="9" fill="#334155">&amp; CloudWatch
+              Metrics (EMF)</text>
+
+            <rect x="594" y="214" width="198" height="52" rx="5" fill="#ecfdf5"
+              stroke="#10b981" stroke-width="1.2" />
+            <text x="604" y="231" font-size="10" font-weight="bold"
+              fill="#047857">Logs: CloudWatch / OpenSearch</text>
+            <text x="604" y="246" font-size="9" fill="#334155">Correlated logs
+              via trace_id &amp; span_id</text>
+
+            <rect x="594" y="274" width="198" height="38" rx="5" fill="#f5f3ff"
+              stroke="#8b5cf6" stroke-width="1.2" />
+            <text x="604" y="290" font-size="9.5" font-weight="bold"
+              fill="#5b21b6">Visualization &amp; Hybrid Export</text>
+            <text x="604" y="303" font-size="8.8" fill="#334155">Amazon Managed
+              Grafana / Datadog</text>
+          </svg>
+
+          <figcaption>
+            End-to-end OpenTelemetry pipeline on AWS: zero-code agents and
+            manual SDKs emit OTLP (ports 4317/4318) to an ADOT Collector that
+            enriches AWS metadata, signs requests with SigV4, and routes traces,
+            metrics, and logs to X-Ray, Amazon Managed Prometheus, CloudWatch,
+            and Managed Grafana.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="instrumentation">
+        <h2>Application instrumentation options</h2>
+        <ul>
+          <li><strong>Zero-code auto-instrumentation (fastest rollout):</strong>
+            Attach ADOT auto-instrumentation agents (for Python, Java, Node.js,
+            .NET) or enable <strong>Amazon CloudWatch Application
+              Signals</strong> on EKS, ECS, EC2, or Lambda. This automatically
+            captures inbound/outbound HTTP calls, AWS SDK requests (S3,
+            DynamoDB, SQS), and database queries with zero application code
+            changes.</li>
+          <li><strong>Manual SDK + AWS extensions:</strong> Use standard
+            OpenTelemetry SDKs paired with the <strong>AWS X-Ray ID
+              Generator</strong> (producing X-Ray-compatible 128-bit trace IDs)
+            and <strong>AWS X-Ray / W3C Propagators</strong> when you need
+            custom spans, business metrics, or trace context propagation across
+            asynchronous AWS messaging (SQS, SNS, EventBridge).</li>
+        </ul>
+
+        <div class="callout">
+          <strong>Architectural Counter-Example (When Not to Use OTLP):</strong>
+          While OpenTelemetry is ideal for microservice distributed tracing, raw
+          binary framing can outperform OTLP on deterministic
+          Hardware-in-the-Loop (HIL) boundaries. See the <a
+            href="tps-sensor-journey.html">TPS-Sensor-Journey C++/Python HIL
+            case study</a> for an example where OTel parity was validated before
+          selecting a custom length-prefixed TCP protocol and bounded Prometheus
+          counters.
+        </div>
+      </section>
+
+      <section id="topologies">
+        <h2>Compute-specific Collector deployment topologies</h2>
+        <p>
+          Applications emit OTLP over localhost (ports <code>4317</code> gRPC or
+          <code>4318</code> HTTP) to a co-located collector that handles
+          batching, AWS resource metadata enrichment, and IAM SigV4 request
+          signing.
+        </p>
+
+        <figure class="diagram-figure">
+
+          <svg viewBox="0 0 820 330" width="100%"
+            xmlns="http://www.w3.org/2000/svg"
+            style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;">
+            <defs>
+              <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="5.5" markerHeight="5.5"
+                orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+              </marker>
+            </defs>
+
+            <rect x="2" y="2" width="816" height="326" rx="8" fill="#f8fafc"
+              stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="18" y="25" font-size="13" font-weight="bold"
+              fill="#0f172a">Figure 2: ADOT Collector Deployment Topologies
+              Across AWS Compute</text>
+
+            <!-- Card 1: Amazon EKS -->
+            <rect x="16" y="40" width="190" height="274" rx="6" fill="#ffffff"
+              stroke="#3b82f6" stroke-width="1.3" />
+            <rect x="16" y="40" width="190" height="28" rx="6" fill="#2563eb" />
+            <text x="111" y="58" text-anchor="middle" font-size="11"
+              font-weight="bold" fill="#ffffff">Amazon EKS</text>
+
+            <rect x="26" y="78" width="170" height="62" rx="4" fill="#eff6ff"
+              stroke="#93c5fd" />
+            <text x="34" y="94" font-size="9.5" font-weight="bold"
+              fill="#1e3a8a">ADOT EKS Add-on</text>
+            <text x="34" y="108" font-size="8.8" fill="#334155">Deploys OTel
+              Operator;</text>
+            <text x="34" y="120" font-size="8.8" fill="#334155">auto-injects
+              SDKs via</text>
+            <text x="34" y="132" font-size="8.8" fill="#334155">Pod
+              annotations.</text>
+
+            <line x1="111" y1="140" x2="111" y2="156" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="26" y="158" width="170" height="68" rx="4" fill="#fefce8"
+              stroke="#fde047" />
+            <text x="34" y="174" font-size="9.5" font-weight="bold"
+              fill="#854d0e">DaemonSet / Sidecar</text>
+            <text x="34" y="188" font-size="8.8" fill="#334155">Node DaemonSet
+              collects</text>
+            <text x="34" y="200" font-size="8.8" fill="#334155">pod OTLP +
+              kubelet</text>
+            <text x="34" y="212" font-size="8.8" fill="#334155">metrics;
+              optional Gateway.</text>
+
+            <line x1="111" y1="226" x2="111" y2="242" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="26" y="244" width="170" height="58" rx="4" fill="#f0fdf4"
+              stroke="#86efac" />
+            <text x="34" y="260" font-size="9.5" font-weight="bold"
+              fill="#14532d">IAM Auth: IRSA / Pod ID</text>
+            <text x="34" y="274" font-size="8.8" fill="#334155">ServiceAccount
+              bound to</text>
+            <text x="34" y="286" font-size="8.8" fill="#334155">fine-grained IAM
+              policies.</text>
+
+            <!-- Card 2: Amazon ECS / Fargate -->
+            <rect x="216" y="40" width="190" height="274" rx="6" fill="#ffffff"
+              stroke="#0284c7" stroke-width="1.3" />
+            <rect x="216" y="40" width="190" height="28" rx="6"
+              fill="#0284c7" />
+            <text x="311" y="58" text-anchor="middle" font-size="11"
+              font-weight="bold" fill="#ffffff">Amazon ECS / Fargate</text>
+
+            <rect x="226" y="78" width="170" height="62" rx="4" fill="#e0f2fe"
+              stroke="#7dd3fc" />
+            <text x="234" y="94" font-size="9.5" font-weight="bold"
+              fill="#0c4a6e">App Container</text>
+            <text x="234" y="108" font-size="8.8" fill="#334155">OTel SDK sends
+              OTLP</text>
+            <text x="234" y="120" font-size="8.8" fill="#334155">over
+              localhost:4317 inside</text>
+            <text x="234" y="132" font-size="8.8" fill="#334155">shared task
+              network.</text>
+
+            <line x1="311" y1="140" x2="311" y2="156" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="226" y="158" width="170" height="68" rx="4" fill="#fefce8"
+              stroke="#fde047" />
+            <text x="234" y="174" font-size="9.5" font-weight="bold"
+              fill="#854d0e">ADOT Sidecar Container</text>
+            <text x="234" y="188" font-size="8.8"
+              fill="#334155">aws-otel-collector image;</text>
+            <text x="234" y="200" font-size="8.8" fill="#334155">YAML config
+              loaded via</text>
+            <text x="234" y="212" font-size="8.8" fill="#334155">SSM Parameter
+              Store.</text>
+
+            <line x1="311" y1="226" x2="311" y2="242" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="226" y="244" width="170" height="58" rx="4" fill="#f0fdf4"
+              stroke="#86efac" />
+            <text x="234" y="260" font-size="9.5" font-weight="bold"
+              fill="#14532d">IAM Auth: Task Role</text>
+            <text x="234" y="274" font-size="8.8" fill="#334155">taskRoleArn
+              grants</text>
+            <text x="234" y="286" font-size="8.8" fill="#334155">X-Ray, CW &amp;
+              AMP write.</text>
+
+            <!-- Card 3: AWS Lambda -->
+            <rect x="416" y="40" width="190" height="274" rx="6" fill="#ffffff"
+              stroke="#d97706" stroke-width="1.3" />
+            <rect x="416" y="40" width="190" height="28" rx="6"
+              fill="#d97706" />
+            <text x="511" y="58" text-anchor="middle" font-size="11"
+              font-weight="bold" fill="#ffffff">AWS Lambda</text>
+
+            <rect x="426" y="78" width="170" height="62" rx="4" fill="#fffbeb"
+              stroke="#fcd34d" />
+            <text x="434" y="94" font-size="9.5" font-weight="bold"
+              fill="#92400e">Handler + Exec Wrapper</text>
+            <text x="434" y="108" font-size="8.8"
+              fill="#334155">AWS_LAMBDA_EXEC_WRAPPER</text>
+            <text x="434" y="120" font-size="8.8"
+              fill="#334155">=/opt/otel-instrument</text>
+            <text x="434" y="132" font-size="8.8" fill="#334155">wraps cold/warm
+              starts.</text>
+
+            <line x1="511" y1="140" x2="511" y2="156" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="426" y="158" width="170" height="68" rx="4" fill="#fefce8"
+              stroke="#fde047" />
+            <text x="434" y="174" font-size="9.5" font-weight="bold"
+              fill="#854d0e">ADOT Lambda Layer</text>
+            <text x="434" y="188" font-size="8.8" fill="#334155">Embeds auto-SDK
+              +</text>
+            <text x="434" y="200" font-size="8.8" fill="#334155">in-process
+              Collector</text>
+            <text x="434" y="212" font-size="8.8" fill="#334155">extension;
+              flushes on end.</text>
+
+            <line x1="511" y1="226" x2="511" y2="242" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="426" y="244" width="170" height="58" rx="4" fill="#f0fdf4"
+              stroke="#86efac" />
+            <text x="434" y="260" font-size="9.5" font-weight="bold"
+              fill="#14532d">IAM Auth: Execution Role</text>
+            <text x="434" y="274" font-size="8.8" fill="#334155">Function
+              execution role</text>
+            <text x="434" y="286" font-size="8.8" fill="#334155">authorizes
+              telemetry flush.</text>
+
+            <!-- Card 4: Amazon EC2 -->
+            <rect x="616" y="40" width="188" height="274" rx="6" fill="#ffffff"
+              stroke="#059669" stroke-width="1.3" />
+            <rect x="616" y="40" width="188" height="28" rx="6"
+              fill="#059669" />
+            <text x="710" y="58" text-anchor="middle" font-size="11"
+              font-weight="bold" fill="#ffffff">Amazon EC2</text>
+
+            <rect x="626" y="78" width="168" height="62" rx="4" fill="#ecfdf5"
+              stroke="#6ee7b7" />
+            <text x="634" y="94" font-size="9.5" font-weight="bold"
+              fill="#065f46">Host Process / JVM</text>
+            <text x="634" y="108" font-size="8.8" fill="#334155">Java -javaagent
+              or Python</text>
+            <text x="634" y="120" font-size="8.8"
+              fill="#334155">opentelemetry-instrument</text>
+            <text x="634" y="132" font-size="8.8" fill="#334155">sends OTLP
+              locally.</text>
+
+            <line x1="710" y1="140" x2="710" y2="156" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="626" y="158" width="168" height="68" rx="4" fill="#fefce8"
+              stroke="#fde047" />
+            <text x="634" y="174" font-size="9.5" font-weight="bold"
+              fill="#854d0e">Systemd / CW Agent</text>
+            <text x="634" y="188" font-size="8.8" fill="#334155">Installed via
+              SSM</text>
+            <text x="634" y="200" font-size="8.8" fill="#334155">Distributor;
+              scrapes host</text>
+            <text x="634" y="212" font-size="8.8" fill="#334155">&amp; receives
+              app OTLP.</text>
+
+            <line x1="710" y1="226" x2="710" y2="242" stroke="#334155"
+              stroke-width="1.4" marker-end="url(#arr2)" />
+
+            <rect x="626" y="244" width="168" height="58" rx="4" fill="#f0fdf4"
+              stroke="#86efac" />
+            <text x="634" y="260" font-size="9.5" font-weight="bold"
+              fill="#14532d">IAM Auth: Instance Profile</text>
+            <text x="634" y="274" font-size="8.8" fill="#334155">IMDSv2
+              credentials sign</text>
+            <text x="634" y="286" font-size="8.8" fill="#334155">outgoing AWS
+              API calls.</text>
+          </svg>
+
+          <figcaption>
+            Collector deployment models and IAM identity bindings across Amazon
+            EKS, Amazon ECS / Fargate, AWS Lambda, and Amazon EC2.
+          </figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>AWS Compute</th>
+                <th>Collector Deployment Pattern</th>
+                <th>Configuration &amp; Injection</th>
+                <th>IAM Authentication</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Amazon EKS</strong></td>
+                <td>ADOT EKS Add-on (Operator) + DaemonSet (node metrics/OTLP) +
+                  optional Gateway Deployment</td>
+                <td>Annotate Pods with
+                  <code>instrumentation.opentelemetry.io/inject-python:
+                    "true"</code> (or Java/Node/.NET)</td>
+                <td>EKS Pod Identity or IRSA bound to Collector
+                  ServiceAccount</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon ECS / Fargate</strong></td>
+                <td><code>aws-otel-collector</code> sidecar container inside the
+                  ECS Task Definition</td>
+                <td>Pass YAML via <code>AOT_CONFIG_CONTENT</code> env var or AWS
+                  SSM Parameter Store</td>
+                <td>ECS Task Role (<code>taskRoleArn</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>AWS Lambda</strong></td>
+                <td>AWS-managed ADOT Lambda Layer (embeds SDK + internal
+                  Collector extension)</td>
+                <td>Set
+                  <code>AWS_LAMBDA_EXEC_WRAPPER=/opt/otel-instrument</code>;
+                  optional custom <code>collector.yaml</code></td>
+                <td>Lambda Function Execution Role</td>
+              </tr>
+              <tr>
+                <td><strong>Amazon EC2</strong></td>
+                <td>ADOT Collector RPM/DEB package or Unified CloudWatch Agent
+                  with OTLP receiver</td>
+                <td>Deploy and manage config centrally via AWS Systems Manager
+                  Distributor</td>
+                <td>EC2 IAM Instance Profile (IMDSv2)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="trace-lifecycle">
+        <h2>Distributed trace &amp; signal correlation flow</h2>
+        <p>
+          When an inbound request enters AWS, the Edge/ALB or API Gateway
+          injects an initial trace header. Each microservice propagates context
+          downstream and asynchronously ships traces, metrics, and
+          trace-correlated logs to the ADOT Collector.
+        </p>
+
+        <figure class="diagram-figure">
+
+          <svg viewBox="0 0 820 270" width="100%"
+            xmlns="http://www.w3.org/2000/svg"
+            style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;">
+            <defs>
+              <marker id="seq-arr" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+              </marker>
+              <marker id="seq-dash" viewBox="0 0 10 10" refX="8" refY="5"
+                markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+              </marker>
+            </defs>
+
+            <rect x="2" y="2" width="816" height="266" rx="8" fill="#f8fafc"
+              stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="18" y="24" font-size="13" font-weight="bold"
+              fill="#0f172a">Figure 3: Distributed Trace Propagation &amp;
+              Signal Fan-Out Lifecycle</text>
+
+            <!-- Actors -->
+            <rect x="28" y="38" width="120" height="30" rx="5" fill="#1e3a8a" />
+            <text x="88" y="57" text-anchor="middle" font-size="10"
+              font-weight="bold" fill="#ffffff">API Gateway / ALB</text>
+            <line x1="88" y1="68" x2="88" y2="252" stroke="#94a3b8"
+              stroke-width="1.3" stroke-dasharray="4,3" />
+
+            <rect x="208" y="38" width="130" height="30" rx="5"
+              fill="#2563eb" />
+            <text x="273" y="57" text-anchor="middle" font-size="10"
+              font-weight="bold" fill="#ffffff">Service A (OTel SDK)</text>
+            <line x1="273" y1="68" x2="273" y2="252" stroke="#94a3b8"
+              stroke-width="1.3" stroke-dasharray="4,3" />
+
+            <rect x="398" y="38" width="130" height="30" rx="5"
+              fill="#0284c7" />
+            <text x="463" y="57" text-anchor="middle" font-size="10"
+              font-weight="bold" fill="#ffffff">SQS / Downstream Svc</text>
+            <line x1="463" y1="68" x2="463" y2="252" stroke="#94a3b8"
+              stroke-width="1.3" stroke-dasharray="4,3" />
+
+            <rect x="588" y="38" width="110" height="30" rx="5"
+              fill="#d97706" />
+            <text x="643" y="57" text-anchor="middle" font-size="10"
+              font-weight="bold" fill="#ffffff">ADOT Collector</text>
+            <line x1="643" y1="68" x2="643" y2="252" stroke="#94a3b8"
+              stroke-width="1.3" stroke-dasharray="4,3" />
+
+            <rect x="720" y="38" width="84" height="30" rx="5" fill="#059669" />
+            <text x="762" y="57" text-anchor="middle" font-size="10"
+              font-weight="bold" fill="#ffffff">AWS Backends</text>
+            <line x1="762" y1="68" x2="762" y2="252" stroke="#94a3b8"
+              stroke-width="1.3" stroke-dasharray="4,3" />
+
+            <!-- Step 1 -->
+            <line x1="88" y1="90" x2="270" y2="90" stroke="#1e293b"
+              stroke-width="1.5" marker-end="url(#seq-arr)" />
+            <text x="179" y="84" text-anchor="middle" font-size="8.8"
+              fill="#0f172a">1. HTTP Request + X-Amzn-Trace-Id</text>
+
+            <!-- Step 2 -->
+            <line x1="273" y1="118" x2="460" y2="118" stroke="#1e293b"
+              stroke-width="1.5" marker-end="url(#seq-arr)" />
+            <text x="366" y="112" text-anchor="middle" font-size="8.8"
+              fill="#0f172a">2. Inject traceparent &amp; X-Ray header</text>
+
+            <!-- Step 3 -->
+            <line x1="463" y1="142" x2="276" y2="142" stroke="#64748b"
+              stroke-width="1.3" stroke-dasharray="3,2"
+              marker-end="url(#seq-dash)" />
+            <text x="366" y="136" text-anchor="middle" font-size="8.5"
+              fill="#475569">3. Child span context &amp; response</text>
+
+            <!-- Step 4 -->
+            <line x1="273" y1="170" x2="640" y2="170" stroke="#1e293b"
+              stroke-width="1.5" marker-end="url(#seq-arr)" />
+            <text x="456" y="164" text-anchor="middle" font-size="8.8"
+              fill="#0f172a">4. Async OTLP Export (Traces + Metrics + Logs with
+              trace_id)</text>
+
+            <!-- Step 5 -->
+            <line x1="463" y1="194" x2="640" y2="194" stroke="#1e293b"
+              stroke-width="1.5" marker-end="url(#seq-arr)" />
+            <text x="551" y="188" text-anchor="middle" font-size="8.8"
+              fill="#0f172a">5. Downstream OTLP Spans</text>
+
+            <!-- Step 6 -->
+            <line x1="643" y1="224" x2="759" y2="224" stroke="#059669"
+              stroke-width="1.8" marker-end="url(#seq-arr)" />
+            <text x="701" y="212" text-anchor="middle" font-size="8.5"
+              font-weight="bold" fill="#065f46">6. Batch + SigV4</text>
+            <text x="701" y="236" text-anchor="middle" font-size="8"
+              fill="#065f46">X-Ray / AMP / CW</text>
+          </svg>
+
+          <figcaption>
+            End-to-end context propagation across API Gateway/ALB, instrumented
+            microservices, and SQS queues with asynchronous OTLP fan-out.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="collector-config">
+        <h2>Production ADOT Collector configuration</h2>
+        <p>
+          The configuration below sets up an ADOT Collector receiving OTLP
+          traffic, attaching AWS infrastructure attributes, and routing traces
+          to <strong>AWS X-Ray</strong>, metrics to <strong>Amazon Managed
+            Service for Prometheus (AMP)</strong>, and logs to <strong>Amazon
+            CloudWatch Logs</strong>.
+        </p>
+
+        <pre>receivers:
   otlp:
     protocols:
       grpc:
@@ -548,38 +1004,89 @@ service:
       receivers: [otlp]
       processors: [memory_limiter, resourcedetection/aws, batch/traces]
       exporters: [awscloudwatchlogs]</pre>
+      </section>
 
-<h2>5. IAM Permissions &amp; Operational Best Practices</h2>
-<table>
-  <thead>
-    <tr>
-      <th style="width: 28%;">Target Backend</th>
-      <th style="width: 34%;">AWS Managed Policy</th>
-      <th style="width: 38%;">Key Operational Guidance</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>AWS X-Ray / CW Traces</strong></td>
-      <td><code>AWSXRayDaemonWriteAccess</code></td>
-      <td>Enable tail-based sampling in a gateway Collector to retain 100% of error/slow traces while sampling healthy traffic.</td>
-    </tr>
-    <tr>
-      <td><strong>CloudWatch Metrics &amp; Logs</strong></td>
-      <td><code>CloudWatchAgentServerPolicy</code></td>
-      <td>Use <code>awsemf</code> (Embedded Metric Format) to extract high-cardinality dimensions without custom metric API throttling.</td>
-    </tr>
-    <tr>
-      <td><strong>Managed Prometheus (AMP)</strong></td>
-      <td><code>AmazonPrometheusRemoteWriteAccess</code></td>
-      <td>Always configure the <code>sigv4auth</code> extension in the Collector so remote-write requests are automatically signed.</td>
-    </tr>
-  </tbody>
-</table>
+      <section id="iam-operations">
+        <h2>IAM permissions &amp; operational guardrails</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Target Backend</th>
+                <th>AWS Managed Policy</th>
+                <th>Operational Guidance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>AWS X-Ray / CW Traces</strong></td>
+                <td><code>AWSXRayDaemonWriteAccess</code></td>
+                <td>Enable tail-based sampling in a gateway Collector to retain
+                  100% of error and high-latency traces while sampling healthy
+                  traffic.</td>
+              </tr>
+              <tr>
+                <td><strong>CloudWatch Metrics &amp; Logs</strong></td>
+                <td><code>CloudWatchAgentServerPolicy</code></td>
+                <td>Use <code>awsemf</code> (Embedded Metric Format) to extract
+                  high-cardinality dimensions without custom metric API
+                  throttling.</td>
+              </tr>
+              <tr>
+                <td><strong>Managed Prometheus (AMP)</strong></td>
+                <td><code>AmazonPrometheusRemoteWriteAccess</code></td>
+                <td>Configure the <code>sigv4auth</code> extension in the
+                  Collector so remote-write requests are automatically signed
+                  via workload identity.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
-<div class="callout">
-  <strong>Production Rollout Checklist:</strong> (1) Always include <code>memory_limiter</code> as the first processor in every pipeline to prevent OOM kills during traffic spikes. (2) Use VPC Endpoints (<code>xray</code>, <code>logs</code>, <code>monitoring</code>, <code>aps-workspaces</code>) in private subnets so telemetry never traverses the public internet. (3) Standardize <code>service.name</code>, <code>service.version</code>, and <code>deployment.environment</code> resource attributes across all services.
-</div>
+        <div class="callout">
+          <strong>Production Rollout Checklist:</strong>
+          <ul>
+            <li>Place <code>memory_limiter</code> first in every pipeline to
+              prevent OOM kills during burst traffic.</li>
+            <li>Configure VPC Interface Endpoints (<code>xray</code>,
+              <code>logs</code>, <code>monitoring</code>,
+              <code>aps-workspaces</code>) in private subnets so telemetry
+              remains inside the AWS backbone.</li>
+            <li>Standardize <code>service.name</code>,
+              <code>service.version</code>, and
+              <code>deployment.environment</code> resource attributes across all
+              services.</li>
+          </ul>
+        </div>
+      </section>
 
-</body>
+      <section id="technologies">
+        <h2>Technologies</h2>
+        <div class="tech-tags">
+          <span class="tech-tag">OpenTelemetry (OTLP)</span>
+          <span class="tech-tag">AWS Distro for OpenTelemetry (ADOT)</span>
+          <span class="tech-tag">Amazon EKS</span>
+          <span class="tech-tag">ECS Fargate</span>
+          <span class="tech-tag">AWS Lambda</span>
+          <span class="tech-tag">AWS X-Ray</span>
+          <span class="tech-tag">Amazon Managed Prometheus</span>
+          <span class="tech-tag">CloudWatch</span>
+          <span class="tech-tag">Managed Grafana</span>
+          <span class="tech-tag">IAM IRSA / SigV4</span>
+        </div>
+      </section>
+
+      <nav class="project-nav" aria-label="Project navigation">
+        <a href="tps-sensor-journey.html">&larr; TPS-Sensor-Journey</a>
+        <a href="../index.html#projects">All Projects &rarr;</a>
+      </nav>
+    </main>
+
+    <footer class="site-footer">
+      &copy; Alexander Rayev. Project descriptions and reference architectures
+      are generalised and illustrative; no internal hostnames or identifiers are
+      shown.
+    </footer>
+
+  </body>
 </html>
