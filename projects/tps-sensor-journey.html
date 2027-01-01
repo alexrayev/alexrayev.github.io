@@ -138,7 +138,8 @@
                 <a href="../index.html#projects">Projects</a>
             </div>
 
-            <h1>TPS-Sensor-Journey: Multi-Sensor Test &amp; Simulation Harness</h1>
+            <h1>TPS-Sensor-Journey: Multi-Sensor Test &amp; Simulation
+                Harness</h1>
             <p class="tag">A Simulation &amp; Verification portfolio project
                 for testing sensor journeys, Base Station decision logic,
                 communications failover and bounded fleet behavior.</p>
@@ -146,8 +147,10 @@
             <div class="meta">
                 <div><b>Theme</b>Simulation &amp; Verification</div>
                 <div><b>Role</b>Architect and implementation lead</div>
-                <div><b>Domain</b>Systems IV&amp;V and tactical communications</div>
-                <div><b>Scale</b>1 to 5,000 deterministic virtual households</div>
+                <div><b>Domain</b>Systems IV&amp;V and tactical
+                    communications</div>
+                <div><b>Scale</b>1 to 5,000 deterministic virtual
+                    households</div>
             </div>
 
             <h2>The challenge</h2>
@@ -307,12 +310,32 @@
                 <li>Length-prefixed frame protocol with a TPS magic header and
                     bounded 64 KB payload.</li>
                 <li>C++ node deployment in the TPS Kind cluster with TCP retries
-                    and deterministic entry-sensor parity frames every 30 seconds.</li>
+                    and deterministic entry-sensor parity frames every 30
+                    seconds.</li>
                 <li>FastAPI HTTP parity endpoint for direct JSON comparison and
                     a raw TCP bridge for the C++ node.</li>
                 <li>Shared Python sensor-state model provides the parity
-                    baseline; no proprietary hardware or firmware is simulated.</li>
+                    baseline; no proprietary hardware or firmware is
+                    simulated.</li>
             </ul>
+
+            <p>
+                <strong>Protocol &amp; Telemetry Design Choice:</strong> We
+                validated standard
+                <a href="YOUR-NEW-PAGE-SLUG.html">OpenTelemetry (OTLP) on
+                    AWS</a> for cross-service
+                observability, but intentionally selected a custom
+                length-prefixed binary TCP protocol with
+                bounded Prometheus counters for the C++/Python HIL boundary.
+                Embedded sensor firmware and
+                physical HIL racks communicate over raw framed sockets rather
+                than gRPC/HTTP OTLP collectors,
+                and deterministic frame-level state verification
+                (<code>PASS</code> / <code>DRIFT_DETECTED</code>)
+                requires strict ordering without collector batching jitter or
+                high-cardinality trace overhead
+                across 5,000 virtual households.
+            </p>
 
             <h2>Product Tour</h2>
             <p>The TPS simulator combines scenario setup, sensor configuration,
@@ -324,7 +347,9 @@
                     <img src="./images/tps-1.bmp"
                         alt="TPS Sensor Journey Simulator test setup screen"
                         loading="lazy">
-                    <figcaption><span class="tps-tour-badge">01 · Setup</span><br><strong>Configure a journey:</strong>
+                    <figcaption><span class="tps-tour-badge">01 ·
+                            Setup</span><br><strong>Configure a
+                            journey:</strong>
                         Choose scenario, firmware, scale and network faults,
                         then submit the deterministic run.</figcaption>
                 </figure>
@@ -332,7 +357,9 @@
                     <img src="./images/tps-2.bmp"
                         alt="TPS virtual household and sensor configuration"
                         loading="lazy">
-                    <figcaption><span class="tps-tour-badge">02 · Configure</span><br><strong>Virtual sensor profile:</strong>
+                    <figcaption><span class="tps-tour-badge">02 ·
+                            Configure</span><br><strong>Virtual sensor
+                            profile:</strong>
                         Review manufacturer facts and set each sensor's
                         supported stimuli and virtual parameters.</figcaption>
                 </figure>
@@ -340,7 +367,9 @@
                     <img src="./images/tps-3.bmp"
                         alt="TPS sensor catalog with product-informed sensor profiles"
                         loading="lazy">
-                    <figcaption><span class="tps-tour-badge">03 · Catalog</span><br><strong>Product-informed models:</strong>
+                    <figcaption><span class="tps-tour-badge">03 ·
+                            Catalog</span><br><strong>Product-informed
+                            models:</strong>
                         Browse all sensor roles, published boundaries and
                         manufacturer references.</figcaption>
                 </figure>
@@ -348,7 +377,9 @@
                     <img src="./images/tps-4.bmp"
                         alt="TPS recent TestSuiteRun resources and selected run trace"
                         loading="lazy">
-                    <figcaption><span class="tps-tour-badge">04 · Runs</span><br><strong>Runs and trace evidence:</strong>
+                    <figcaption><span class="tps-tour-badge">04 ·
+                            Runs</span><br><strong>Runs and trace
+                            evidence:</strong>
                         Inspect verdict, inventory and the ordered
                         representative sensor-journey trace.</figcaption>
                 </figure>
@@ -356,7 +387,9 @@
                     <img src="./images/tps-5.bmp"
                         alt="TPS monitoring tab with embedded Grafana system dashboard"
                         loading="lazy">
-                    <figcaption><span class="tps-tour-badge">05 · Observe</span><br><strong>Embedded observability:</strong>
+                    <figcaption><span class="tps-tour-badge">05 ·
+                            Observe</span><br><strong>Embedded
+                            observability:</strong>
                         View TPS, Kind and test-analytics dashboards through
                         the integrated Grafana panels.</figcaption>
                 </figure>
@@ -368,7 +401,8 @@
                     communications failover, decision logic and fleet-scale
                     scenario execution.</li>
                 <li>Models the trace from sensor observation through Base
-                    Station action, cloud/monitoring delivery and notification.</li>
+                    Station action, cloud/monitoring delivery and
+                    notification.</li>
                 <li>Separates control, execution, security and observability
                     concerns with explicit data contracts.</li>
                 <li>Creates a practical bridge between simulation and future
