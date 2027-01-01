@@ -64,6 +64,16 @@
       margin-bottom: 0.5rem;
       font-size: 1.05rem;
     }
+    .related-project {
+      font-size: 0.85rem;
+      margin-top: 0.75rem;
+      margin-bottom: 0;
+      opacity: 0.85;
+    }
+    .related-project a {
+      font-weight: 600;
+      text-decoration: underline;
+    }
     .kak-table-wrap {
       overflow-x: auto;
       border-radius: 10px;
@@ -366,6 +376,88 @@
                 </div>
             </div>
 
+            <h2>Deterministic Guardrails for Live Infrastructure Agents</h2>
+            <p>
+                When an AI agent touches live infrastructure, unrestricted
+                autonomy is a liability. I treat the LLM as a reasoning and
+                planning engine wrapped inside a strictly deterministic state
+                machine&mdash;such as a finite-state workflow or
+                DAG&mdash;rather
+                than letting it execute arbitrary shell commands or raw API
+                mutations directly.
+            </p>
+            <div class="strategy-grid">
+                <div class="strategy-box">
+                    <h3>1. Constrained Action Space &amp; Schema Validation</h3>
+                    <p>
+                        Agents interact with infrastructure strictly through
+                        typed, idempotent tool interfaces (e.g., Pydantic/JSON
+                        Schema validated APIs) that enforce parameter bounds,
+                        dry-run validation, and automatic rollback checkpoints
+                        before committing state changes.
+                    </p>
+                    <p class="related-project">
+                        Related Architecture: <a
+                            href="rational-ai.html">Rational AI: Agents for the
+                            Software Lifecycle</a> (JWT-bound MCP tools &amp;
+                        Spring AI)
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>2. Tiered Autonomy (Human-in-the-Loop vs.
+                        Human-on-the-Loop)</h3>
+                    <p>
+                        I classify actions by blast radius. Read-only
+                        diagnostics, telemetry correlation, and traffic
+                        rerouting within pre-approved failover policies execute
+                        autonomously (human-on-the-loop), while destructive or
+                        topology-altering changes require cryptographic human
+                        approval with a generated impact diff.
+                    </p>
+                    <p class="related-project">
+                        Related Architecture: <a
+                            href="../index.html#projects">Adaptive ML Kube:
+                            Universal Deployment Platform</a> &amp; <a
+                            href="../index.html#patents">Adaptive Intelligent
+                            Routing Mechanism</a>
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>3. Digital Twin Pre-Flight Verification</h3>
+                    <p>
+                        Before applying a remediation plan to production, the
+                        agent executes the proposed configuration change against
+                        a simulated network digital twin to verify that latency,
+                        packet loss, and routing convergence stay within SLA
+                        thresholds.
+                    </p>
+                    <p class="related-project">
+                        Related Architecture: <a
+                            href="../index.html#projects">TPS-Sensor-Journey:
+                            Multi-Sensor Test &amp; Simulation Harness</a>
+                        (deterministic state machine &amp; LTE failover
+                        simulation)
+                    </p>
+                </div>
+                <div class="strategy-box">
+                    <h3>4. End-to-End AgentOps &amp; Telemetry</h3>
+                    <p>
+                        Every reasoning step, prompt input, tool call, latency
+                        metric, and confidence score is emitted via
+                        OpenTelemetry with a shared trace ID so engineers can
+                        audit exactly why an agent took an action and run
+                        regression evals against historical incident replays.
+                    </p>
+                    <p class="related-project">
+                        Related Architecture: <a
+                            href="../index.html#projects">Adaptive ML Cloud
+                            Platform</a> &amp; <a
+                            href="keisan-quality-process.html">KAK Process and
+                            Keisan Quality Metrics</a>
+                    </p>
+                </div>
+            </div>
+
             <h2>How the Existing KAK Process Fits</h2>
             <p>
                 KAK is not an additional approval stage added after AI
@@ -430,6 +522,10 @@
                 <li>Grafana</li>
                 <li>Confluence API</li>
                 <li>CI/CD</li>
+                <li>OpenTelemetry</li>
+                <li>Pydantic / JSON Schema</li>
+                <li>MCP / Spring AI</li>
+                <li>Kubernetes</li>
             </ul>
 
             <div class="pn">
